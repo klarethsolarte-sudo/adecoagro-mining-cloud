@@ -7,6 +7,7 @@ import { configured, supabase } from "./supabase";
 const ADMIN = "klarethsolarte@gmail.com";
 const LOGO = "/adeco-energia.jpg.jpg";
 const TOTAL_MINERS = 1280;
+const TOTAL_CONTAINER_MINERS = 300;
 const PHOTO_BUCKET = "profile-photos";
 const MAX_PHOTO_SIZE = 3 * 1024 * 1024;
 
@@ -688,6 +689,8 @@ function createBlankForm() {
     hashrate: "",
     miners_online: "",
     miners_offline: "",
+    container_miners_online: "",
+    container_availability: "",
     availability: "",
     power_mw: "",
     monthly_kwh: "",
@@ -712,6 +715,8 @@ const fields = [
   "availability",
   "miners_online",
   "miners_offline",
+  "container_miners_online",
+  "container_availability",
   "power_mw",
   "monthly_kwh",
   "generators_online",
@@ -883,6 +888,11 @@ const availability = form.miners_online === ""
   : (
       (onlineValue / TOTAL_MINERS) * 100
     ).toFixed(2);
+
+const containerOnlineValue = Number(form.container_miners_online || 0);
+const containerAvailability = form.container_miners_online === ""
+  ? ""
+  : ((containerOnlineValue / TOTAL_CONTAINER_MINERS) * 100).toFixed(2);
 
   const isAdmin =
     session?.user?.email?.toLowerCase() === ADMIN;
@@ -1435,6 +1445,13 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
+    const containerOnline = Number(form.container_miners_online);
+
+    if (form.container_miners_online === "" || !Number.isInteger(containerOnline) || containerOnline < 0 || containerOnline > TOTAL_CONTAINER_MINERS) {
+      setNotice("Error: informe entre 0 e 300 mineradoras do container.");
+      return;
+    }
+
     if (online + offline > TOTAL_MINERS) {
       setNotice(
         "Error: las mineradoras operativas y offline no pueden superar las 1280 unidades."
@@ -1473,8 +1490,10 @@ if (online > TOTAL_MINERS) {
         : `${form.rest_type}|${form.rest_person.trim()}`,
       hashrate_ph: num(form.hashrate),
       miners_online: num(form.miners_online),
-     miners_offline: offline,
+      miners_offline: offline,
       availability_pct: num(availability),
+      container_miners_online: containerOnline,
+      container_availability_pct: Number(((containerOnline / TOTAL_CONTAINER_MINERS) * 100).toFixed(2)),
       power_mw: num(form.power_mw),
       month_consumption_kwh: num(form.monthly_kwh),
       generators_running: num(form.generators_online),
@@ -1654,6 +1673,8 @@ if (online > TOTAL_MINERS) {
       hashrate: r.hashrate_ph ?? "",
       miners_online: r.miners_online ?? "",
       miners_offline: r.miners_offline ?? "",
+      container_miners_online: r.container_miners_online ?? "",
+      container_availability: r.container_availability_pct ?? "",
       availability: r.availability_pct ?? "",
       power_mw: r.power_mw ?? "",
       monthly_kwh: r.month_consumption_kwh ?? "",
@@ -1756,6 +1777,8 @@ if (online > TOTAL_MINERS) {
       [t.availabilityLabel, r.availability_pct],
       [t.onlineLabel, r.miners_online],
       [t.offlineLabel, r.miners_offline],
+        ["Mineradoras Container", r.container_miners_online ?? "-"],
+        ["Disponibilidade Container", r.container_availability_pct == null ? "-" : `${Number(r.container_availability_pct).toFixed(2)}%`],
       [t.powerLabel, r.power_mw],
       [t.monthLabel, r.month_consumption_kwh],
       [t.generatorsLabel, `${r.generators_running ?? "-"}/3`]
@@ -2114,6 +2137,8 @@ if (online > TOTAL_MINERS) {
         [t.availabilityLabel, r.availability_pct],
         [t.onlineLabel, r.miners_online],
         [t.offlineLabel, r.miners_offline],
+        ["Mineradoras Container", r.container_miners_online ?? "-"],
+        ["Disponibilidade Container", r.container_availability_pct == null ? "-" : `${Number(r.container_availability_pct).toFixed(2)}%`],
         [t.powerLabel, r.power_mw],
         [t.monthLabel, r.month_consumption_kwh],
         [t.generatorsLabel, `${r.generators_running ?? "-"}/3`]
@@ -2268,6 +2293,8 @@ async function exportJpg(r) {
       hashrate: t.hash,
       miners_online: t.online,
       miners_offline: t.offline,
+      container_miners_online: "Mineradoras Container",
+      container_availability: "Disponibilidade Container (%)",
       availability: t.availability,
       power_mw: t.power,
       monthly_kwh: t.month,
@@ -2809,6 +2836,27 @@ async function exportJpg(r) {
     value={offlineValue}
     readOnly
     placeholder="0"
+  />
+) : k === "container_miners_online" ? (
+  <input
+    type="number"
+    min="0"
+    max={TOTAL_CONTAINER_MINERS}
+    step="1"
+    value={form.container_miners_online}
+    onChange={e => setForm({
+      ...form,
+      container_miners_online: e.target.value
+    })}
+    placeholder="0"
+    required
+  />
+) : k === "container_availability" ? (
+  <input
+    type="number"
+    value={containerAvailability}
+    readOnly
+    placeholder="0.00"
   />
 ) : k === "generators_online" ? (
   <select
@@ -3405,5 +3453,4 @@ style={{
     </main>
   );
 }
-
 
