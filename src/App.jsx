@@ -730,7 +730,12 @@ const fields = [
 
 const reportStyles = {
   container: {
-    background: "#ffffff",
+    // Fundo natalino suavizado: mantenha a imagem em public/natal-adecoagro.png
+    backgroundColor: "#ffffff",
+    backgroundImage: "linear-gradient(rgba(255,255,255,0.84), rgba(255,255,255,0.84)), url('/natal-adecoagro.png')",
+    backgroundSize: "cover",
+    backgroundPosition: "center top",
+    backgroundRepeat: "no-repeat",
     color: "#182923",
     border: "1px solid #cbd8ce",
     borderRadius: "12px",
@@ -3453,4 +3458,3 @@ style={{
     </main>
   );
 }
-
