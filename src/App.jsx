@@ -855,11 +855,11 @@ const [authPassword, setAuthPassword] = useState("");
 const [usernameToSet, setUsernameToSet] = useState("");
 const [usernameSaving, setUsernameSaving] = useState(false);
 const [newOperatorName, setNewOperatorName] = useState("");
-const [newOperatorUsername, setNewOperatorUsername] = useState("");
 const [newOperatorHasEmail, setNewOperatorHasEmail] = useState(true);
 const [newOperatorEmail, setNewOperatorEmail] = useState("");
 const [newOperatorPassword, setNewOperatorPassword] = useState("");
 const [createOperatorLoading, setCreateOperatorLoading] = useState(false);
+const [createdOperatorAccess, setCreatedOperatorAccess] = useState(null);
 const [showPassword, setShowPassword] = useState(false);
 const [showEmailLogin, setShowEmailLogin] = useState(false);
 const [authLoading, setAuthLoading] = useState(false);
@@ -1119,7 +1119,7 @@ async function loadReports() {
   async function loadUsers() {
     const { data, error } = await supabase
       .from("profiles")
-      .select("id,email,full_name,username,has_personal_email,role,status,created_at,must_change_password")
+      .select("id,email,full_name,username,login_code,has_personal_email,role,status,created_at,must_change_password")
       .order("created_at");
 
     if (error) {
@@ -1228,26 +1228,21 @@ async function loadReports() {
       return;
     }
 
-    setProfile(current => current ? { ...current, username: clean } : current);
+    setProfile(current => current ? { ...current, username: clean, login_code: null } : current);
     setUsernameToSet("");
     setNotice("Nombre de usuario guardado correctamente.");
   }
 
-  // Crear operadores desde el panel administrativo.
+  // Crear operadores: el sistema genera un código inicial independiente del username.
   async function createOperator(e) {
     e?.preventDefault();
     if (!isAdmin) return;
 
     const fullName = newOperatorName.trim();
-    const username = newOperatorUsername.trim().toLowerCase();
     const passwordBytes = new TextEncoder().encode(newOperatorPassword).length;
 
     if (!fullName) {
       setNotice("Ingresa el nombre completo del operador.");
-      return;
-    }
-    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(username)) {
-      setNotice("El usuario debe tener entre 3 y 30 caracteres y usar letras, números, punto, guion o guion bajo.");
       return;
     }
     if (newOperatorPassword.length < 12 || passwordBytes > 72) {
@@ -1260,25 +1255,31 @@ async function loadReports() {
     }
 
     setCreateOperatorLoading(true);
+    setCreatedOperatorAccess(null);
+    setNotice("");
+
     try {
       const { data, error } = await supabase.functions.invoke("admin-manage-user", {
         body: {
           action: "create_operator",
           fullName,
-          username,
           hasPersonalEmail: newOperatorHasEmail,
           personalEmail: newOperatorHasEmail ? newOperatorEmail.trim() : "",
           temporaryPassword: newOperatorPassword
         }
       });
 
-      if (error || !data?.success) {
+      if (error || !data?.success || !data?.loginCode) {
         setNotice(data?.message || error?.message || "No se pudo crear el operador.");
         return;
       }
 
+      setCreatedOperatorAccess({
+        fullName,
+        loginCode: data.loginCode,
+        temporaryPassword: newOperatorPassword
+      });
       setNewOperatorName("");
-      setNewOperatorUsername("");
       setNewOperatorEmail("");
       setNewOperatorPassword("");
       setNewOperatorHasEmail(true);
@@ -2614,13 +2615,13 @@ async function exportJpg(r) {
 
     <form onSubmit={signInEmail}>
       <label>
-        Correo electrónico o nombre de usuario
+        Correo, nombre de usuario o código inicial
         <input
           type="text"
           autoComplete="username"
           value={authEmail}
           onChange={e => setAuthEmail(e.target.value)}
-          placeholder="Correo o usuario"
+          placeholder="Correo, usuario o código inicial"
           required
         />
       </label>
@@ -3218,19 +3219,6 @@ async function exportJpg(r) {
                     />
                   </label>
                   <label>
-                    Nombre de usuario
-                    <input
-                      type="text"
-                      value={newOperatorUsername}
-                      onChange={e => setNewOperatorUsername(e.target.value.toLowerCase())}
-                      minLength={3}
-                      maxLength={30}
-                      autoComplete="off"
-                      placeholder="ejemplo.operador"
-                      required
-                    />
-                  </label>
-                  <label>
                     ¿El operador tiene correo personal?
                     <select
                       value={newOperatorHasEmail ? "yes" : "no"}
@@ -3268,6 +3256,15 @@ async function exportJpg(r) {
                     {createOperatorLoading ? "Creando operador..." : "Crear cuenta de operador"}
                   </button>
                 </form>
+                {createdOperatorAccess && (
+                  <div className="panel" style={{ marginTop: "14px", border: "2px solid #26704b" }}>
+                    <h4>Credenciales iniciales de {createdOperatorAccess.fullName}</h4>
+                    <p><b>Código inicial:</b> <code style={{ fontSize: "1.15rem" }}>{createdOperatorAccess.loginCode}</code></p>
+                    <p><b>Contraseña temporal:</b> <code>{createdOperatorAccess.temporaryPassword}</code></p>
+                    <p>Entrega estos dos datos al operador. En su primer acceso deberá cambiar la contraseña y elegir su propio nombre de usuario.</p>
+                    <button type="button" className="secondary" onClick={() => setCreatedOperatorAccess(null)}>Cerrar credenciales</button>
+                  </div>
+                )}
               </section>
 
               {users.map(u => (
@@ -3276,6 +3273,7 @@ async function exportJpg(r) {
                     <b>{u.full_name || u.username || "Operador"}</b>
                     <small>
                       Usuario: {u.username || "Pendiente"} · {u.has_personal_email === false ? "Sin correo personal" : u.email} · {u.status} · {u.role}
+                      {u.login_code ? ` · Código inicial: ${u.login_code}` : ""}
                       {u.must_change_password ? ` · ${t.passwordPending}` : ""}
                     </small>
                   </div>
@@ -3315,7 +3313,7 @@ async function exportJpg(r) {
                                 type="password"
                                 autoComplete="new-password"
                                 minLength={12}
-                                maxLength={128}
+                                maxLength={72}
                                 value={temporaryPassword}
                                 onChange={e => setTemporaryPassword(e.target.value)}
                                 placeholder={t.tempPasswordPlaceholder}
