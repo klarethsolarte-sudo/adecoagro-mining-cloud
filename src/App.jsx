@@ -730,12 +730,7 @@ const fields = [
 
 const reportStyles = {
   container: {
-    // Fundo natalino suavizado: mantenha a imagem em public/natal-adecoagro.png
     backgroundColor: "#ffffff",
-    backgroundImage: "linear-gradient(rgba(255,255,255,0.84), rgba(255,255,255,0.84)), url('/natal-adecoagro.png')",
-    backgroundSize: "cover",
-    backgroundPosition: "center top",
-    backgroundRepeat: "no-repeat",
     color: "#182923",
     border: "1px solid #cbd8ce",
     borderRadius: "12px",
@@ -743,6 +738,20 @@ const reportStyles = {
     width: "100%",
     fontFamily: "Arial, sans-serif",
     boxSizing: "border-box"
+  },
+  christmasContainer: {
+    border: "5px double #b58a32",
+    background: "linear-gradient(180deg, #fffdf8 0%, #ffffff 18%, #ffffff 82%, #fffdf8 100%)",
+    boxShadow: "inset 0 0 0 2px #1c6040",
+    padding: "15px"
+  },
+  decoration: {
+    color: "#a52a35",
+    textAlign: "center",
+    fontSize: "15px",
+    fontWeight: "bold",
+    letterSpacing: "3px",
+    margin: "0 0 10px"
   },
   header: {
     display: "flex",
@@ -755,6 +764,7 @@ const reportStyles = {
     textAlign: "center",
     flexWrap: "wrap"
   },
+  christmasHeader: { borderBottom: "3px solid #b58a32" },
   logo: {
     width: "95px",
     height: "75px",
@@ -776,11 +786,15 @@ const reportStyles = {
     background: "#164d35",
     color: "#ffffff",
     padding: "9px 12px",
-    borderRadius: "5px",
+    borderRadius: "6px",
     fontSize: "12px",
     fontWeight: "bold",
     margin: "16px 0 9px",
     letterSpacing: "0.4px"
+  },
+  christmasSectionTitle: {
+    background: "linear-gradient(90deg, #0d4a30, #176b43)",
+    borderLeft: "4px solid #c49a42"
   },
   grid: {
     display: "grid",
@@ -789,12 +803,14 @@ const reportStyles = {
   },
   cell: {
     border: "1px solid #b9cbbd",
-    borderRadius: "6px",
-    padding: "10px",
+    borderRadius: "8px",
+    padding: "11px",
     minWidth: 0,
     background: "#fbfdfb",
-    boxSizing: "border-box"
+    boxSizing: "border-box",
+    boxShadow: "0 1px 3px rgba(20, 65, 43, 0.07)"
   },
+  christmasCell: { borderColor: "#c7d7c9", background: "#fffefa" },
   cellLabel: {
     display: "block",
     color: "#26704b",
@@ -810,7 +826,43 @@ const reportStyles = {
     fontWeight: "600",
     overflowWrap: "anywhere",
     whiteSpace: "pre-wrap",
-    minHeight: "18px"
+    minHeight: "18px",
+    lineHeight: 1.45
+  },
+  detailsGrid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+    gap: "10px"
+  },
+  detailCard: {
+    border: "1px solid #c8d7cd",
+    borderRadius: "8px",
+    overflow: "hidden",
+    background: "#ffffff",
+    minWidth: 0,
+    boxSizing: "border-box"
+  },
+  detailCardWide: { gridColumn: "1 / -1" },
+  detailHeading: {
+    background: "#164d35",
+    color: "#ffffff",
+    padding: "9px 11px",
+    fontSize: "11px",
+    fontWeight: "bold",
+    textTransform: "uppercase",
+    letterSpacing: "0.35px"
+  },
+  christmasDetailHeading: { background: "linear-gradient(90deg, #0d4a30, #176b43)" },
+  detailValue: {
+    display: "block",
+    padding: "12px",
+    color: "#182923",
+    fontSize: "13px",
+    fontWeight: "500",
+    lineHeight: 1.55,
+    overflowWrap: "anywhere",
+    whiteSpace: "pre-wrap",
+    minHeight: "42px"
   },
   footer: {
     borderTop: "1px solid #cbd8ce",
@@ -819,12 +871,25 @@ const reportStyles = {
     color: "#718078",
     fontSize: "10px",
     textAlign: "center"
-  }
+  },
+  christmasFooter: { borderTop: "1px solid #b58a32", color: "#8b2633" }
 };
 
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
+  const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth());
+
+  // Atualiza o tema automaticamente mesmo se a aplicação ficar aberta na virada do mês.
+  useEffect(() => {
+    const updateCurrentMonth = () => setCurrentMonth(new Date().getMonth());
+    const intervalId = window.setInterval(updateCurrentMonth, 60 * 1000);
+    window.addEventListener("focus", updateCurrentMonth);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", updateCurrentMonth);
+    };
+  }, []);
 
   const [lang, setLang] = useState(
     localStorage.getItem("amc-lang") || "pt-BR"
@@ -1889,9 +1954,12 @@ if (online > TOTAL_MINERS) {
     return value;
   }
 
-  function reportCell(label, value) {
+  function reportCell(label, value, christmasMode) {
     return (
-      <div style={reportStyles.cell}>
+      <div style={{
+        ...reportStyles.cell,
+        ...(christmasMode ? reportStyles.christmasCell : {})
+      }}>
         <span style={reportStyles.cellLabel}>{label}</span>
         <span style={reportStyles.cellValue}>
           {value === null || value === undefined || value === ""
@@ -1902,7 +1970,32 @@ if (online > TOTAL_MINERS) {
     );
   }
 
+  function reportDetailCard(label, value, christmasMode, wide = false) {
+    return (
+      <div style={{
+        ...reportStyles.detailCard,
+        ...(wide ? reportStyles.detailCardWide : {})
+      }}>
+        <div style={{
+          ...reportStyles.detailHeading,
+          ...(christmasMode ? reportStyles.christmasDetailHeading : {})
+        }}>
+          {label}
+        </div>
+        <span style={reportStyles.detailValue}>
+          {value === null || value === undefined || value === ""
+            ? "-"
+            : String(value)}
+        </span>
+      </div>
+    );
+  }
+
   function renderReport(r) {
+    // O tema depende do mês atual do dispositivo: dezembro é natalino;
+    // a partir de 1º de janeiro, o formato habitual volta automaticamente.
+    const christmasMode = currentMonth === 11;
+
     const metrics = [
       [t.workShift, r.work_shift ? `${t.shift} ${r.work_shift}` : "-"],
       [t.operators, r.operators],
@@ -1911,27 +2004,39 @@ if (online > TOTAL_MINERS) {
       [t.availabilityLabel, r.availability_pct],
       [t.onlineLabel, r.miners_online],
       [t.offlineLabel, r.miners_offline],
-        ["Mineradoras Container", r.container_miners_online ?? "-"],
-        ["Disponibilidade Container", r.container_availability_pct == null ? "-" : `${Number(r.container_availability_pct).toFixed(2)}%`],
+      ["Mineradoras Container", r.container_miners_online ?? "-"],
+      ["Disponibilidade Container", r.container_availability_pct == null ? "-" : `${Number(r.container_availability_pct).toFixed(2)}%`],
       [t.powerLabel, r.power_mw],
       [t.monthLabel, r.month_consumption_kwh],
       [t.generatorsLabel, `${r.generators_running ?? "-"}/3`]
     ];
 
     const details = [
-      [t.incidentsLabel, r.occurrences],
-      [t.maintenanceLabel, r.maintenance],
-      [t.pendingLabel, r.next_shift_pending],
-      [t.guidanceLabel, r.supervisor_instructions]
+      [t.incidentsLabel, r.occurrences, false],
+      [t.maintenanceLabel, r.maintenance, false],
+      [t.pendingLabel, r.next_shift_pending, true],
+      [t.guidanceLabel, r.supervisor_instructions, true]
     ];
 
     return (
       <div
         id={`report-${r.id}`}
         key={r.id}
-        style={reportStyles.container}
+        style={{
+          ...reportStyles.container,
+          ...(christmasMode ? reportStyles.christmasContainer : {})
+        }}
       >
-        <div style={reportStyles.header}>
+        {christmasMode && (
+          <div style={reportStyles.decoration}>
+            ✦ 🎄 ✧ ✨ ✧ 🎄 ✦
+          </div>
+        )}
+
+        <div style={{
+          ...reportStyles.header,
+          ...(christmasMode ? reportStyles.christmasHeader : {})
+        }}>
           <img
             src={LOGO}
             alt="ADECOAGRO"
@@ -1957,37 +2062,48 @@ if (online > TOTAL_MINERS) {
           </div>
         </div>
 
-        <div style={reportStyles.sectionTitle}>
+        <div style={{
+          ...reportStyles.sectionTitle,
+          ...(christmasMode ? reportStyles.christmasSectionTitle : {})
+        }}>
           {t.operationalInfo}
         </div>
 
         <div style={reportStyles.grid}>
           {metrics.map(([label, value]) => (
             <React.Fragment key={label}>
-              {reportCell(label, value)}
+              {reportCell(label, value, christmasMode)}
             </React.Fragment>
           ))}
-        </div>
-
-        <div style={reportStyles.sectionTitle}>
-          {t.shiftDetails}
         </div>
 
         <div style={{
-          display: "grid",
-          gridTemplateColumns: "1fr",
-          gap: "9px"
+          ...reportStyles.sectionTitle,
+          ...(christmasMode ? reportStyles.christmasSectionTitle : {})
         }}>
-          {details.map(([label, value]) => (
+          {t.shiftDetails}
+        </div>
+
+        <div style={reportStyles.detailsGrid}>
+          {details.map(([label, value, wide]) => (
             <React.Fragment key={label}>
-              {reportCell(label, value)}
+              {reportDetailCard(label, value, christmasMode, wide)}
             </React.Fragment>
           ))}
         </div>
 
-        <div style={reportStyles.footer}>
-          {t.footer}
+        <div style={{
+          ...reportStyles.footer,
+          ...(christmasMode ? reportStyles.christmasFooter : {})
+        }}>
+          {christmasMode ? `🎄 ${t.footer} 🎄` : t.footer}
         </div>
+
+        {christmasMode && (
+          <div style={{ ...reportStyles.decoration, margin: "10px 0 0" }}>
+            ✧ 🎁 ✦ ❄ ✦ 🎁 ✧
+          </div>
+        )}
       </div>
     );
   }
