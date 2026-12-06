@@ -680,6 +680,7 @@ function getOperationalInfo(date = new Date()) {
   };
 }
 
+
 function createBlankForm() {
   return {
     ...getOperationalInfo(),
@@ -694,6 +695,12 @@ function createBlankForm() {
     availability: "",
     power_mw: "",
     monthly_kwh: "",
+
+    // Consumo de energía por turno
+    consumption_shift_a_kwh: "",
+    consumption_shift_b_kwh: "",
+    consumption_shift_c_kwh: "",
+
     generators_online: "",
     incidents: "",
     maintenance: "",
@@ -701,6 +708,7 @@ function createBlankForm() {
     supervisor_guidance: ""
   };
 }
+
 
 const fields = [
   // Identificação do relatório
@@ -710,7 +718,7 @@ const fields = [
   "rest_type",
   "rest_person",
 
-  // Indicadores operacionais: pares relacionados lado a lado
+  // Indicadores operacionais
   "hashrate",
   "availability",
   "miners_online",
@@ -719,6 +727,12 @@ const fields = [
   "container_availability",
   "power_mw",
   "monthly_kwh",
+
+  // Consumo de energia por turno
+  "consumption_shift_a_kwh",
+  "consumption_shift_b_kwh",
+  "consumption_shift_c_kwh",
+
   "generators_online",
 
   // Registros e orientações do turno
@@ -2007,92 +2021,463 @@ if (online > TOTAL_MINERS) {
     );
   }
 
-  function renderReport(r) {
-    const christmasMode = currentMonth === 11;
-    const online = Number(r.miners_online || 0);
-    const offline = Number(r.miners_offline || 0);
-    const availabilityPct = r.availability_pct == null ? 0 : Number(r.availability_pct);
-    const containerOnline = Number(r.container_miners_online || 0);
-    const containerPct = r.container_availability_pct == null
-      ? (containerOnline / TOTAL_CONTAINER_MINERS) * 100
-      : Number(r.container_availability_pct);
-    const generators = Number(r.generators_running || 0);
-    const kwh = r.month_consumption_kwh == null ? "-" : `${Number(r.month_consumption_kwh).toLocaleString("pt-BR")} kWh`;
-    const panel = (title, content, icon = "") => (
-      <section style={{ border: `1px solid ${christmasMode ? "#b99a55" : "#c8d7cd"}`, borderRadius: 14, overflow: "hidden", background: "#fff", minWidth: 0, boxShadow: "0 2px 7px rgba(16,65,42,.08)" }}>
-        <div style={{ background: christmasMode ? "linear-gradient(90deg,#06472d,#08703f)" : "#164d35", color: "white", padding: "10px 13px", fontWeight: 800, fontSize: 14, display: "flex", gap: 9, alignItems: "center" }}><span style={{fontSize:20}}>{icon}</span>{title}</div>
-        <div style={{ padding: 12 }}>{content}</div>
-      </section>
-    );
-    const metric = (label, value, icon, color = "#164d35") => (
-      <div style={{ border: `1px solid ${christmasMode ? "#c7b276" : "#b9cbbd"}`, borderRadius: 12, padding: "12px 8px", textAlign: "center", background: christmasMode ? "linear-gradient(180deg,#fffefa,#f4f9f1)" : "#fbfdfb", minWidth: 0 }}>
-        <div style={{ fontSize: 23, marginBottom: 5 }}>{icon}</div>
-        <div style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.2, minHeight: 27 }}>{label}</div>
-        <div style={{ color, fontSize: "clamp(18px,3vw,25px)", fontWeight: 900, overflowWrap: "anywhere", marginTop: 5 }}>{value ?? "-"}</div>
+ 
+function renderReport(r) {
+  const christmasMode = currentMonth === 11;
+  const online = Number(r.miners_online || 0);
+  const offline = Number(r.miners_offline || 0);
+  const availabilityPct = r.availability_pct == null ? 0 : Number(r.availability_pct);
+  const containerOnline = Number(r.container_miners_online || 0);
+  const containerPct = r.container_availability_pct == null
+    ? (containerOnline / TOTAL_CONTAINER_MINERS) * 100
+    : Number(r.container_availability_pct);
+  const generators = Number(r.generators_running || 0);
+  const kwh = r.month_consumption_kwh == null
+    ? "-"
+    : `${Number(r.month_consumption_kwh).toLocaleString("pt-BR")} kWh`;
+
+  const consumptionA = r.consumption_shift_a_kwh ?? r.shift_a_consumption_kwh;
+  const consumptionB = r.consumption_shift_b_kwh ?? r.shift_b_consumption_kwh;
+  const consumptionC = r.consumption_shift_c_kwh ?? r.shift_c_consumption_kwh;
+
+  const formatKwh = (value) =>
+    value == null || value === ""
+      ? "-"
+      : `${Number(value).toLocaleString("pt-BR")} kWh`;
+
+  const dailyTotal =
+    [consumptionA, consumptionB, consumptionC].some(v => v != null && v !== "")
+      ? [consumptionA, consumptionB, consumptionC]
+          .reduce((sum, value) => sum + (Number(value) || 0), 0)
+      : null;
+
+  const panel = (title, content, icon = "") => (
+    <section style={{
+      border: `1px solid ${christmasMode ? "#b99a55" : "#c8d7cd"}`,
+      borderRadius: 14,
+      overflow: "hidden",
+      background: "#fff",
+      minWidth: 0,
+      boxShadow: "0 2px 7px rgba(16,65,42,.08)"
+    }}>
+      <div style={{
+        background: christmasMode
+          ? "linear-gradient(90deg,#06472d,#08703f)"
+          : "#164d35",
+        color: "white",
+        padding: "10px 13px",
+        fontWeight: 800,
+        fontSize: 14,
+        display: "flex",
+        gap: 9,
+        alignItems: "center"
+      }}>
+        <span style={{ fontSize: 20 }}>{icon}</span>
+        {title}
       </div>
-    );
-    const line = (label, value) => <div style={{display:"flex",justifyContent:"space-between",gap:10,padding:"6px 0",borderBottom:"1px solid #e2e9e3",fontSize:13}}><strong>{label}</strong><span style={{textAlign:"right",whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{value || "-"}</span></div>;
-    const details = [
-      [t.incidentsLabel, r.occurrences, "⚠️"],
-      [t.maintenanceLabel, r.maintenance, "🔧"],
-      [t.pendingLabel, r.next_shift_pending, "🕒"],
-      [t.guidanceLabel, r.supervisor_instructions, "📋"]
-    ];
-    return (
-      <div id={`report-${r.id}`} key={r.id} style={{
+      <div style={{ padding: 12 }}>{content}</div>
+    </section>
+  );
+
+  const metric = (label, value, icon, color = "#164d35") => (
+    <div style={{
+      border: `1px solid ${christmasMode ? "#c7b276" : "#b9cbbd"}`,
+      borderRadius: 12,
+      padding: "12px 8px",
+      textAlign: "center",
+      background: christmasMode
+        ? "linear-gradient(180deg,#fffefa,#f4f9f1)"
+        : "#fbfdfb",
+      minWidth: 0
+    }}>
+      <div style={{ fontSize: 23, marginBottom: 5 }}>{icon}</div>
+      <div style={{
+        fontSize: 11,
+        fontWeight: 700,
+        lineHeight: 1.2,
+        minHeight: 27
+      }}>{label}</div>
+      <div style={{
+        color,
+        fontSize: "clamp(18px,3vw,25px)",
+        fontWeight: 900,
+        overflowWrap: "anywhere",
+        marginTop: 5
+      }}>{value ?? "-"}</div>
+    </div>
+  );
+
+  const line = (label, value) => (
+    <div style={{
+      display: "flex",
+      justifyContent: "space-between",
+      gap: 10,
+      padding: "6px 0",
+      borderBottom: "1px solid #e2e9e3",
+      fontSize: 13
+    }}>
+      <strong>{label}</strong>
+      <span style={{
+        textAlign: "right",
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere"
+      }}>{value || "-"}</span>
+    </div>
+  );
+
+  const details = [
+    [t.incidentsLabel, r.occurrences, "⚠️"],
+    [t.maintenanceLabel, r.maintenance, "🔧"],
+    [t.pendingLabel, r.next_shift_pending, "🕒"],
+    [t.guidanceLabel, r.supervisor_instructions, "📋"]
+  ];
+
+  const containerPhoto = r.container_photo_url || null;
+
+  return (
+    <div
+      id={`report-${r.id}`}
+      key={r.id}
+      style={{
         ...reportStyles.container,
         ...(christmasMode ? reportStyles.christmasContainer : {}),
         padding: christmasMode ? "clamp(10px,2vw,18px)" : 18,
-        background: christmasMode ? "linear-gradient(180deg,#fffdf5 0%,#fff 18%,#fff 82%,#fffdf5 100%)" : "#fff",
-        maxWidth: 1100, margin: "0 auto"
+        background: christmasMode
+          ? "linear-gradient(180deg,#fffdf5 0%,#fff 18%,#fff 82%,#fffdf5 100%)"
+          : "#fff",
+        maxWidth: 1100,
+        margin: "0 auto"
+      }}
+    >
+      {christmasMode && (
+        <div style={{
+          textAlign: "center",
+          fontSize: "clamp(18px,3vw,28px)",
+          letterSpacing: 3,
+          marginBottom: 8
+        }}>
+          🎄 ✨ 🎀 ✨ 🎄
+        </div>
+      )}
+
+      <header style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 12,
+        flexWrap: "wrap",
+        padding: "8px 4px 14px",
+        borderBottom: `3px solid ${christmasMode ? "#b58a32" : "#17633e"}`
       }}>
-        {christmasMode && <div style={{textAlign:"center",fontSize:"clamp(18px,3vw,28px)",letterSpacing:3,marginBottom:8}}>🎄 ✨ 🎀 ✨ 🎄</div>}
-        <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap",padding:"8px 4px 14px",borderBottom:`3px solid ${christmasMode?"#b58a32":"#17633e"}`}}>
-          <div style={{display:"flex",alignItems:"center",gap:12,flex:"1 1 250px"}}>
-            <img src={LOGO} alt="ADECOAGRO" crossOrigin="anonymous" style={{width:76,height:66,objectFit:"contain"}} />
-            <div><div style={{fontSize:"clamp(17px,3vw,24px)",fontWeight:900,color:"#07502f",lineHeight:1.1}}>ADECOAGRO</div><div style={{fontSize:15,fontWeight:800,color:"#164d35"}}>MINING CLOUD</div></div>
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          flex: "1 1 250px"
+        }}>
+          <img
+            src={LOGO}
+            alt="ADECOAGRO"
+            crossOrigin="anonymous"
+            style={{ width: 76, height: 66, objectFit: "contain" }}
+          />
+          <div>
+            <div style={{
+              fontSize: "clamp(17px,3vw,24px)",
+              fontWeight: 900,
+              color: "#07502f",
+              lineHeight: 1.1
+            }}>ADECOAGRO</div>
+            <div style={{
+              fontSize: 15,
+              fontWeight: 800,
+              color: "#164d35"
+            }}>MINING CLOUD</div>
           </div>
-          <div style={{flex:"2 1 300px",background:"linear-gradient(90deg,#06472d,#08703f)",color:"#fff",borderRadius:12,padding:"13px 16px"}}>
-            <div style={{fontSize:"clamp(18px,3vw,27px)",fontWeight:900}}>📈 {t.reportSubtitle || "Relatório Diário Operacional"}</div>
-            <div style={{fontStyle:"italic",fontWeight:700,marginTop:3}}>Energia em crescimento</div>
-          </div>
-          <div style={{background:"#edf6e9",borderRadius:12,padding:"12px 16px",minWidth:170,color:"#173c29"}}>
-            <div style={{fontSize:12}}>▦ {t.dateLabel}</div><strong style={{fontSize:17}}>{r.report_date || "-"}</strong>
-            <div style={{marginTop:5,fontSize:13}}>🌙 {t.shift}: <strong>{r.work_shift || "-"}</strong></div>
-          </div>
-        </header>
-
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(135px,1fr))",gap:9,marginTop:14}}>
-          {metric(t.onlineLabel, online.toLocaleString("pt-BR"), "👷", "#087b32")}
-          {metric(t.offlineLabel, offline.toLocaleString("pt-BR"), "🧑‍🔧", "#174c70")}
-          {metric(t.availabilityLabel, `${availabilityPct.toFixed(1).replace(".",",")}%`, "✔️", "#07852f")}
-          {metric(t.powerLabel, r.power_mw == null ? "-" : `${r.power_mw} MW`, "⚡", "#174c35")}
-          {metric(t.monthLabel, kwh, "▦", "#075f50")}
         </div>
 
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,330px),1fr))",gap:12,marginTop:14}}>
-          {panel("Mineradoras Container", <div style={{display:"grid",gridTemplateColumns:"minmax(110px,1fr) minmax(120px,1fr)",gap:12,alignItems:"center"}}>
-            <div style={{background:"linear-gradient(145deg,#e7f4ff,#f7fbff)",borderRadius:10,minHeight:116,display:"grid",placeItems:"center",fontSize:58}}>🏭</div>
-            <div><div style={{fontSize:13,fontWeight:700}}>Mineradoras Online</div><div style={{fontSize:27,fontWeight:900,color:"#07502f"}}>{containerOnline} <span style={{fontSize:17,color:"#222"}}>/ {TOTAL_CONTAINER_MINERS}</span></div><div style={{height:1,background:"#d8e3da",margin:"8px 0"}}/><div style={{fontWeight:700}}>Disponibilidade</div><div style={{fontSize:26,fontWeight:900,color:"#07852f"}}>{containerPct.toFixed(1).replace(".",",")}%</div></div>
-          </div>, "🏭")}
-          {panel("Consumo de Energia", <div>
-            {line("Consumo registrado no mês", kwh)}
-            <div style={{fontSize:11,color:"#64746a",marginTop:8}}>O consumo por turno A, B e C será exibido quando os respectivos campos estiverem disponíveis no banco de dados.</div>
-          </div>, "⚡")}
-          {panel("Geradores", <div style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) 125px",gap:10,alignItems:"center"}}>
-            <div><div style={{fontSize:13,fontWeight:700,marginBottom:8}}>Quantidade informada no relatório</div><div style={{fontSize:29,fontWeight:900,color:"#07502f"}}>⚙️ {generators} de 3</div><div style={{fontSize:11,color:"#64746a",marginTop:5}}>O estado individual de cada gerador ainda não é armazenado separadamente.</div></div>
-            <div style={{background:"#e7f5d7",borderRadius:12,padding:12,textAlign:"center"}}><div style={{fontSize:12,fontWeight:800}}>Total em Operação</div><div style={{fontSize:32,fontWeight:900,color:"#07502f"}}>{generators}/3</div><div style={{fontSize:17,fontWeight:800}}>{(generators/3*100).toFixed(1).replace(".",",")}%</div></div>
-          </div>, "⚙️")}
-          {panel("Ocorrências e Manutenção", <div>{details.slice(0,2).map(([label,value,icon])=><div key={label} style={{padding:"5px 0 9px",borderBottom:"1px solid #e4e8e4"}}><strong>{icon} {label}</strong><div style={{fontSize:13,whiteSpace:"pre-wrap",overflowWrap:"anywhere",marginTop:4}}>{value || "-"}</div></div>)}{details.slice(2,3).map(([label,value,icon])=><div key={label} style={{paddingTop:8}}><strong>{icon} {label}: </strong>{value || "-"}</div>)}</div>, "⚠️")}
+        <div style={{
+          flex: "2 1 300px",
+          background: "linear-gradient(90deg,#06472d,#08703f)",
+          color: "#fff",
+          borderRadius: 12,
+          padding: "13px 16px"
+        }}>
+          <div style={{
+            fontSize: "clamp(18px,3vw,27px)",
+            fontWeight: 900
+          }}>
+            📈 {t.reportSubtitle || "Relatório Diário Operacional"}
+          </div>
+          <div style={{
+            fontStyle: "italic",
+            fontWeight: 700,
+            marginTop: 3
+          }}>Energia em crescimento</div>
         </div>
-        {panel("Instruções da Supervisão", <div style={{background:"#edf7e4",borderRadius:10,padding:13,display:"flex",gap:12,alignItems:"center"}}><span style={{fontSize:30}}>📢</span><div style={{fontSize:14,fontWeight:600,whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{r.supervisor_instructions || "-"}</div></div>, "📋")}
-        <footer style={{textAlign:"center",marginTop:16,paddingTop:10,borderTop:`1px solid ${christmasMode?"#b58a32":"#cbd8ce"}`,color:christmasMode?"#8b2633":"#718078",fontSize:11,fontWeight:700}}>
-          {christmasMode ? <><div style={{fontSize:27,fontStyle:"italic",fontFamily:"Georgia,serif",color:"#07502f"}}>Feliz Natal!</div><div style={{fontSize:13,fontStyle:"italic",margin:"4px 0 10px"}}>Que a magia do Natal renove nossas energias para um futuro ainda mais forte.</div>🎁 ADECOAGRO · ENERGIA EM CRESCIMENTO 🎄</> : t.footer}
-        </footer>
-        {christmasMode && <div style={{textAlign:"center",fontSize:20,marginTop:8}}>🎄 ✨ 🎁 ✨ 🎄</div>}
+
+        <div style={{
+          background: "#edf6e9",
+          borderRadius: 12,
+          padding: "12px 16px",
+          minWidth: 170,
+          color: "#173c29"
+        }}>
+          <div style={{ fontSize: 12 }}>▦ {t.dateLabel}</div>
+          <strong style={{ fontSize: 17 }}>{r.report_date || "-"}</strong>
+          <div style={{ marginTop: 5, fontSize: 13 }}>
+            🌙 {t.shift}: <strong>{r.work_shift || "-"}</strong>
+          </div>
+        </div>
+      </header>
+
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit,minmax(135px,1fr))",
+        gap: 9,
+        marginTop: 14
+      }}>
+        {metric(t.onlineLabel, online.toLocaleString("pt-BR"), "👷", "#087b32")}
+        {metric(t.offlineLabel, offline.toLocaleString("pt-BR"), "🧑‍🔧", "#174c70")}
+        {metric(t.availabilityLabel, `${availabilityPct.toFixed(1).replace(".", ",")}%`, "✔️", "#07852f")}
+        {metric(t.powerLabel, r.power_mw == null ? "-" : `${r.power_mw} MW`, "⚡", "#174c35")}
+        {metric(t.monthLabel, kwh, "▦", "#075f50")}
       </div>
-    );
-  }
+
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,330px),1fr))",
+        gap: 12,
+        marginTop: 14
+      }}>
+        {panel("Mineradoras Container", (
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(110px,1fr) minmax(120px,1fr)",
+            gap: 12,
+            alignItems: "center"
+          }}>
+            <div style={{
+              background: "linear-gradient(145deg,#e7f4ff,#f7fbff)",
+              borderRadius: 10,
+              minHeight: 116,
+              display: "grid",
+              placeItems: "center",
+              overflow: "hidden"
+            }}>
+              {containerPhoto ? (
+                <img
+                  src={containerPhoto}
+                  alt="Container de mineradoras"
+                  crossOrigin="anonymous"
+                  style={{
+                    width: "100%",
+                    height: 130,
+                    objectFit: "cover",
+                    borderRadius: 10
+                  }}
+                />
+              ) : (
+                <span style={{ fontSize: 58 }}>🏭</span>
+              )}
+            </div>
+
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700 }}>
+                Mineradoras Online
+              </div>
+              <div style={{
+                fontSize: 27,
+                fontWeight: 900,
+                color: "#07502f"
+              }}>
+                {containerOnline}
+                <span style={{ fontSize: 17, color: "#222" }}>
+                  {" "}/ {TOTAL_CONTAINER_MINERS}
+                </span>
+              </div>
+              <div style={{
+                height: 1,
+                background: "#d8e3da",
+                margin: "8px 0"
+              }} />
+              <div style={{ fontWeight: 700 }}>Disponibilidade</div>
+              <div style={{
+                fontSize: 26,
+                fontWeight: 900,
+                color: "#07852f"
+              }}>
+                {containerPct.toFixed(1).replace(".", ",")}%
+              </div>
+            </div>
+          </div>
+        ), "🏭")}
+
+        {panel("Consumo de Energia", (
+          <div>
+            {line("Consumo registrado no mês", kwh)}
+            {line("Turno A", formatKwh(consumptionA))}
+            {line("Turno B", formatKwh(consumptionB))}
+            {line("Turno C", formatKwh(consumptionC))}
+
+            {r.work_shift === "C" && dailyTotal != null && (
+              <div style={{
+                marginTop: 10,
+                padding: 11,
+                borderRadius: 10,
+                background: "#e7f5d7",
+                textAlign: "center"
+              }}>
+                <div style={{ fontSize: 12, fontWeight: 800 }}>
+                  CONSUMO TOTAL DO DIA
+                </div>
+                <div style={{
+                  fontSize: 25,
+                  fontWeight: 900,
+                  color: "#07502f"
+                }}>
+                  {formatKwh(dailyTotal)}
+                </div>
+              </div>
+            )}
+          </div>
+        ), "⚡")}
+
+        {panel("Geradores", (
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "minmax(0,1fr) 125px",
+            gap: 10,
+            alignItems: "center"
+          }}>
+            <div>
+              <div style={{
+                fontSize: 13,
+                fontWeight: 700,
+                marginBottom: 8
+              }}>Quantidade informada no relatório</div>
+              <div style={{
+                fontSize: 29,
+                fontWeight: 900,
+                color: "#07502f"
+              }}>⚙️ {generators} de 3</div>
+              <div style={{
+                fontSize: 11,
+                color: "#64746a",
+                marginTop: 5
+              }}>
+                O estado individual de cada gerador ainda não é armazenado separadamente.
+              </div>
+            </div>
+
+            <div style={{
+              background: "#e7f5d7",
+              borderRadius: 12,
+              padding: 12,
+              textAlign: "center"
+            }}>
+              <div style={{ fontSize: 12, fontWeight: 800 }}>
+                Total em Operação
+              </div>
+              <div style={{
+                fontSize: 32,
+                fontWeight: 900,
+                color: "#07502f"
+              }}>{generators}/3</div>
+              <div style={{ fontSize: 17, fontWeight: 800 }}>
+                {(generators / 3 * 100).toFixed(1).replace(".", ",")}%
+              </div>
+            </div>
+          </div>
+        ), "⚙️")}
+
+        {panel("Ocorrências e Manutenção", (
+          <div>
+            {details.slice(0, 2).map(([label, value, icon]) => (
+              <div key={label} style={{
+                padding: "5px 0 9px",
+                borderBottom: "1px solid #e4e8e4"
+              }}>
+                <strong>{icon} {label}</strong>
+                <div style={{
+                  fontSize: 13,
+                  whiteSpace: "pre-wrap",
+                  overflowWrap: "anywhere",
+                  marginTop: 4
+                }}>{value || "-"}</div>
+              </div>
+            ))}
+            {details.slice(2, 3).map(([label, value, icon]) => (
+              <div key={label} style={{ paddingTop: 8 }}>
+                <strong>{icon} {label}: </strong>{value || "-"}
+              </div>
+            ))}
+          </div>
+        ), "⚠️")}
+      </div>
+
+      {panel("Instruções da Supervisão", (
+        <div style={{
+          background: "#edf7e4",
+          borderRadius: 10,
+          padding: 13,
+          display: "flex",
+          gap: 12,
+          alignItems: "center"
+        }}>
+          <span style={{ fontSize: 30 }}>📢</span>
+          <div style={{
+            fontSize: 14,
+            fontWeight: 600,
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere"
+          }}>
+            {r.supervisor_instructions || "-"}
+          </div>
+        </div>
+      ), "📋")}
+
+      <footer style={{
+        textAlign: "center",
+        marginTop: 16,
+        paddingTop: 10,
+        borderTop: `1px solid ${christmasMode ? "#b58a32" : "#cbd8ce"}`,
+        color: christmasMode ? "#8b2633" : "#718078",
+        fontSize: 11,
+        fontWeight: 700
+      }}>
+        {christmasMode ? (
+          <>
+            <div style={{
+              fontSize: 27,
+              fontStyle: "italic",
+              fontFamily: "Georgia,serif",
+              color: "#07502f"
+            }}>Feliz Natal!</div>
+            <div style={{
+              fontSize: 13,
+              fontStyle: "italic",
+              margin: "4px 0 10px"
+            }}>
+              Que a magia do Natal renove nossas energias para um futuro ainda mais forte.
+            </div>
+            🎁 ADECOAGRO · ENERGIA EM CRESCIMENTO 🎄
+          </>
+        ) : t.footer}
+      </footer>
+
+      {christmasMode && (
+        <div style={{
+          textAlign: "center",
+          fontSize: 20,
+          marginTop: 8
+        }}>
+          🎄 ✨ 🎁 ✨ 🎄
+        </div>
+      )}
+    </div>
+  );
+}
 
   async function generateQR(r) {
     try {
