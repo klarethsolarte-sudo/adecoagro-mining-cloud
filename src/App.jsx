@@ -740,10 +740,11 @@ const reportStyles = {
     boxSizing: "border-box"
   },
   christmasContainer: {
-    border: "5px double #b58a32",
-    background: "linear-gradient(180deg, #fffdf8 0%, #ffffff 18%, #ffffff 82%, #fffdf8 100%)",
-    boxShadow: "inset 0 0 0 2px #1c6040",
-    padding: "15px"
+    border: "6px double #b58a32",
+    borderRadius: "12px",
+    background: "linear-gradient(180deg, #fffdf5 0%, #ffffff 18%, #ffffff 82%, #fffdf5 100%)",
+    boxShadow: "inset 0 0 0 3px #1c6040, inset 0 0 0 7px #fffdf5, 0 2px 10px rgba(28, 96, 64, 0.10)",
+    padding: "17px"
   },
   decoration: {
     color: "#a52a35",
@@ -810,7 +811,11 @@ const reportStyles = {
     boxSizing: "border-box",
     boxShadow: "0 1px 3px rgba(20, 65, 43, 0.07)"
   },
-  christmasCell: { borderColor: "#c7d7c9", background: "#fffefa" },
+  christmasCell: {
+    borderColor: "#c7b276",
+    background: "linear-gradient(180deg, #fffefa 0%, #ffffff 100%)",
+    boxShadow: "inset 0 2px 0 rgba(181, 138, 50, 0.18), 0 1px 4px rgba(20, 65, 43, 0.08)"
+  },
   cellLabel: {
     display: "block",
     color: "#26704b",
@@ -832,7 +837,11 @@ const reportStyles = {
   detailsGrid: {
     display: "grid",
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "10px"
+    gridAutoFlow: "row",
+    alignItems: "stretch",
+    gap: "10px",
+    width: "100%",
+    boxSizing: "border-box"
   },
   detailCard: {
     border: "1px solid #c8d7cd",
@@ -840,9 +849,15 @@ const reportStyles = {
     overflow: "hidden",
     background: "#ffffff",
     minWidth: 0,
+    width: "100%",
     boxSizing: "border-box"
   },
-  detailCardWide: { gridColumn: "1 / -1" },
+  christmasDetailCard: {
+    border: "1px solid #c7a85e",
+    boxShadow: "0 1px 4px rgba(20, 65, 43, 0.10)",
+    background: "#fffefa"
+  },
+  detailCardWide: { gridColumn: "1 / span 2" },
   detailHeading: {
     background: "#164d35",
     color: "#ffffff",
@@ -1974,6 +1989,7 @@ if (online > TOTAL_MINERS) {
     return (
       <div style={{
         ...reportStyles.detailCard,
+        ...(christmasMode ? reportStyles.christmasDetailCard : {}),
         ...(wide ? reportStyles.detailCardWide : {})
       }}>
         <div style={{
