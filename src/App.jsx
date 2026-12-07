@@ -984,6 +984,72 @@ const [authLoading, setAuthLoading] = useState(false);
   const [temporaryPasswordLoading, setTemporaryPasswordLoading] = useState(false);
 
   const t = translations[lang] || translations["pt-BR"];
+  // Carregar automaticamente os consumos A e B ao selecionar o turno C
+useEffect(() => {
+  if (!form.report_date || form.work_shift !== "C" || !session?.user?.id) {
+    return;
+  }
+
+  let active = true;
+
+  async function loadSameDayConsumptions() {
+    const { data, error } = await supabase
+      .from("daily_reports")
+      .select("*")
+      .eq("report_date", form.report_date);
+
+    if (!active) return;
+
+    if (error) {
+      setNotice(
+        "No se pudieron cargar los consumos de los turnos A y B: " +
+        error.message
+      );
+      return;
+    }
+
+    const dayReports = data || [];
+    setSameDayReports(dayReports);
+
+    const reportA = dayReports.find(
+      item => item.work_shift === "A"
+    );
+
+    const reportB = dayReports.find(
+      item => item.work_shift === "B"
+    );
+
+    const consumptionA =
+      reportA?.consumption_shift_a_kwh ??
+      reportA?.shift_a_consumption_kwh ??
+      "";
+
+    const consumptionB =
+      reportB?.consumption_shift_b_kwh ??
+      reportB?.shift_b_consumption_kwh ??
+      "";
+
+    setForm(previous => ({
+      ...previous,
+
+      consumption_shift_a_kwh:
+        previous.consumption_shift_a_kwh !== ""
+          ? previous.consumption_shift_a_kwh
+          : consumptionA,
+
+      consumption_shift_b_kwh:
+        previous.consumption_shift_b_kwh !== ""
+          ? previous.consumption_shift_b_kwh
+          : consumptionB
+    }));
+  }
+
+  loadSameDayConsumptions();
+
+  return () => {
+    active = false;
+  };
+}, [form.report_date, form.work_shift, session?.user?.id]);
 
 const onlineValue = Number(form.miners_online || 0);
 
@@ -1814,17 +1880,43 @@ supervisor_instructions: form.supervisor_guidance
     }
 
     if (result.error) {
-      setNotice(result.error.message);
+  setNotice(result.error.message);
+} else {
+  if (form.work_shift === "C") {
+    const { error: completionError } = await supabase.rpc(
+      "complete_missing_shift_consumptions",
+      {
+        p_report_date: form.report_date,
+        p_consumption_shift_a_kwh: num(form.consumption_shift_a_kwh),
+        p_consumption_shift_b_kwh: num(form.consumption_shift_b_kwh)
+      }
+    );
+
+    setSavedReport(result.data);
+    setForm(createBlankForm());
+    setEditing(null);
+    await loadReports();
+
+    if (completionError) {
+      setNotice(
+        "Informe C guardado, pero no se pudieron completar A y B: " +
+        completionError.message
+      );
     } else {
-      setNotice(t.reportSaved);
-      setSavedReport(result.data);
-      setForm(createBlankForm());
-      setEditing(null);
-      await loadReports();
+      setNotice(
+        "Informe C guardado correctamente. Consumos pendientes de A y B completados."
+      );
     }
+
+    return;
   }
 
-  async function statusChange(id, status) {
+  setNotice(t.reportSaved);
+  setSavedReport(result.data);
+  setForm(createBlankForm());
+  setEditing(null);
+  await loadReports();
+}  async function statusChange(id, status) {
     if (!isAdmin) {
       setNotice(t.noPasswordPermission);
       return;
@@ -1929,7 +2021,33 @@ supervisor_instructions: form.supervisor_guidance
 
     const dayOff = r.day_off || "";
     const oldType = dayOff.toLowerCase();
+const reportA = reports.find(
+  item =>
+    item.report_date === r.report_date &&
+    item.work_shift === "A"
+);
 
+const reportB = reports.find(
+  item =>
+    item.report_date === r.report_date &&
+    item.work_shift === "B"
+);
+
+const consumptionA =
+  reportA?.consumption_shift_a_kwh ??
+  (
+    r.work_shift === "A" || r.work_shift === "C"
+      ? r.consumption_shift_a_kwh
+      : ""
+  );
+
+const consumptionB =
+  reportB?.consumption_shift_b_kwh ??
+  (
+    r.work_shift === "B" || r.work_shift === "C"
+      ? r.consumption_shift_b_kwh
+      : ""
+  );
     setForm({
       report_date: r.report_date,
       work_shift: r.work_shift || "",
@@ -1953,8 +2071,8 @@ supervisor_instructions: form.supervisor_guidance
       power_mw: r.power_mw ?? "",
       monthly_kwh: r.month_consumption_kwh ?? "",
       // Consumo de energia por turno
-consumption_shift_a_kwh: r.consumption_shift_a_kwh ?? "",
-consumption_shift_b_kwh: r.consumption_shift_b_kwh ?? "",
+consumption_shift_a_kwh: consumptionA ?? "",
+consumption_shift_b_kwh: consumptionB ?? "",
 consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
       generators_online: r.generators_running ?? "",
       incidents: r.occurrences || "",
@@ -2108,47 +2226,58 @@ function renderReport(r) {
     item => item.report_date === r.report_date && item.work_shift === "C"
   );
 
-  // Consumo individual de cada turno
-  const consumptionA =
-    reportA?.consumption_shift_a_kwh ??
-    reportA?.shift_a_consumption_kwh ??
-    (r.work_shift === "A" ? r.consumption_shift_a_kwh : null) ??
-    (r.work_shift === "A" ? r.shift_a_consumption_kwh : null);
-
-  const consumptionB =
-    reportB?.consumption_shift_b_kwh ??
-    reportB?.shift_b_consumption_kwh ??
-    (r.work_shift === "B" ? r.consumption_shift_b_kwh : null) ??
-    (r.work_shift === "B" ? r.shift_b_consumption_kwh : null);
-
-  const consumptionC =
-    reportC?.consumption_shift_c_kwh ??
-    reportC?.shift_c_consumption_kwh ??
-    (r.work_shift === "C" ? r.consumption_shift_c_kwh : null) ??
-    (r.work_shift === "C" ? r.shift_c_consumption_kwh : null);
-
-  const formatKwh = value =>
-    value == null || value === ""
-      ? "-"
-      : `${Number(value).toLocaleString("pt-BR")} kWh`;
-
-  const consumptionValues = [
-    consumptionA,
-    consumptionB,
-    consumptionC
-  ];
-
-  const hasConsumption = consumptionValues.some(
-    value => value != null && value !== ""
+// Consumo individual de cada turno
+const consumptionA =
+  reportA?.consumption_shift_a_kwh ??
+  reportA?.shift_a_consumption_kwh ??
+  (
+    r.work_shift === "A" || r.work_shift === "C"
+      ? r.consumption_shift_a_kwh ?? r.shift_a_consumption_kwh
+      : null
   );
 
-  const dailyTotal = hasConsumption
-    ? consumptionValues.reduce(
-        (sum, value) => sum + (Number(value) || 0),
-        0
-      )
-    : null;
+const consumptionB =
+  reportB?.consumption_shift_b_kwh ??
+  reportB?.shift_b_consumption_kwh ??
+  (
+    r.work_shift === "B" || r.work_shift === "C"
+      ? r.consumption_shift_b_kwh ?? r.shift_b_consumption_kwh
+      : null
+  );
 
+const consumptionC =
+  reportC?.consumption_shift_c_kwh ??
+  reportC?.shift_c_consumption_kwh ??
+  (
+    r.work_shift === "C"
+      ? r.consumption_shift_c_kwh ?? r.shift_c_consumption_kwh
+      : null
+  );
+
+const formatKwh = value =>
+  value == null || value === ""
+    ? "-"
+    : `${Number(value).toLocaleString("pt-BR")} kWh`;
+
+const consumptionValues = [
+  consumptionA,
+  consumptionB,
+  consumptionC
+];
+
+const allConsumptionsComplete = consumptionValues.every(
+  value =>
+    value != null &&
+    value !== "" &&
+    Number.isFinite(Number(value))
+);
+
+const dailyTotal = allConsumptionsComplete
+  ? consumptionValues.reduce(
+      (sum, value) => sum + Number(value),
+      0
+    )
+  : null;
 
   const colors = {
     green: "#07502f",
