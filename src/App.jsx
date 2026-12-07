@@ -3063,19 +3063,20 @@ const dailyTotal = allConsumptionsComplete
   );
 }
 
+
 async function captureReportJpg(r) {
   if (!r?.id) {
     throw new Error("No se identificó el informe.");
   }
 
-  // Esperar a que React termine de dibujar el informe
+  // Esperar a que React termine de dibujar el informe.
   await new Promise(resolve =>
     requestAnimationFrame(() =>
       requestAnimationFrame(resolve)
     )
   );
 
-  // Priorizar el informe completo preparado para exportación
+  // Priorizar el informe preparado para exportación.
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
@@ -3084,11 +3085,12 @@ async function captureReportJpg(r) {
     throw new Error("No se encontró el informe para capturar.");
   }
 
-  // Esperar fuentes e imágenes
+  // Esperar a que carguen las fuentes.
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
 
+  // Esperar a que carguen las imágenes.
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
       img.decode
@@ -3103,28 +3105,106 @@ async function captureReportJpg(r) {
     )
   );
 
-  const width = node.scrollWidth;
-  const height = node.scrollHeight;
+  // Guardar los estilos originales.
+  const originalStyle = node.getAttribute("style");
 
-  if (!width || !height) {
-    throw new Error("El informe no tiene dimensiones válidas.");
+  try {
+    // Colocar temporalmente el informe en el origen
+    // para evitar desplazamientos durante la captura.
+    Object.assign(node.style, {
+      position: "fixed",
+      left: "0px",
+      top: "0px",
+      right: "auto",
+      bottom: "auto",
+      width: "850px",
+      minWidth: "850px",
+      maxWidth: "850px",
+      height: "auto",
+      minHeight: "1px",
+      margin: "0",
+      transform: "none",
+      overflow: "visible",
+      boxSizing: "border-box",
+      background: "#ffffff",
+      zIndex: "-1"
+    });
+
+    // Ajustar el informe interior si existe.
+    const reportContent = node.querySelector(".report");
+
+    if (reportContent) {
+      Object.assign(reportContent.style, {
+        width: "850px",
+        minWidth: "850px",
+        maxWidth: "850px",
+        margin: "0",
+        transform: "none",
+        boxSizing: "border-box"
+      });
+    }
+
+    await new Promise(resolve =>
+      requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      )
+    );
+
+    // Medir el documento completo.
+    const width = Math.ceil(
+      Math.max(
+        node.scrollWidth,
+        node.getBoundingClientRect().width
+      )
+    );
+
+    const height = Math.ceil(
+      Math.max(
+        node.scrollHeight,
+        node.getBoundingClientRect().height
+      )
+    );
+
+    if (!width || !height) {
+      throw new Error("El informe no tiene dimensiones válidas.");
+    }
+
+    // Generar la imagen JPG completa.
+    const dataUrl = await toJpeg(node, {
+      quality: 0.96,
+      backgroundColor: "#ffffff",
+      width,
+      height,
+      canvasWidth: width * 3,
+      canvasHeight: height * 3,
+      pixelRatio: 3,
+      cacheBust: true,
+      style: {
+        position: "relative",
+        left: "0",
+        top: "0",
+        margin: "0",
+        transform: "none",
+        backgroundColor: "#ffffff"
+      }
+    });
+
+    return {
+      dataUrl,
+      width,
+      height
+    };
+
+  } finally {
+    // Restaurar los estilos originales.
+    if (originalStyle === null) {
+      node.removeAttribute("style");
+    } else {
+      node.setAttribute("style", originalStyle);
+    }
   }
-
-  const dataUrl = await toJpeg(node, {
-    quality: 0.96,
-    backgroundColor: "#ffffff",
-    pixelRatio: 3,
-    cacheBust: true
-  });
-
-  return {
-    dataUrl,
-    width,
-    height
-  };
 }
 
- 
 async function generateQR(r) {
   try {
     setQrReport(r);
@@ -4475,17 +4555,21 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     {/* Informe disponible para descargar JPG inmediatamente */}
 
 
+
 <div
   id={`saved-report-capture-${savedReport.id}`}
   aria-hidden="true"
   style={{
     position: "fixed",
-    left: "-10000px",
-    top: "0",
+    left: "0px",
+    top: "0px",
     width: "850px",
     minWidth: "850px",
+    maxWidth: "850px",
     height: "auto",
     minHeight: "1px",
+    margin: "0",
+    padding: "0",
     background: "#ffffff",
     overflow: "visible",
     pointerEvents: "none",
