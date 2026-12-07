@@ -907,7 +907,6 @@ const reportStyles = {
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
-  const [currentMonth, setCurrentMonth] = useState(() => new Date().getMonth());
 
   // Atualiza o tema automaticamente mesmo se a aplicação ficar aberta na virada do mês.
   useEffect(() => {
@@ -2196,7 +2195,17 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
  
 
 function renderReport(r) {
-  const christmasMode = currentMonth === 11;
+  // O tema de Natal acompanha a data operacional do próprio relatório.
+  // Assim, relatórios de dezembro mantêm o visual natalino mesmo quando
+  // consultados em outro mês; de 1º a 31 de dezembro ele é ativado automaticamente.
+  const reportDateForTheme = r?.report_date
+    ? new Date(`${r.report_date}T12:00:00`)
+    : null;
+  const christmasMode = Boolean(
+    reportDateForTheme &&
+    !Number.isNaN(reportDateForTheme.getTime()) &&
+    reportDateForTheme.getMonth() === 11
+  );
 
   const online = Number(r.miners_online || 0);
   const offline = Number(r.miners_offline || 0);
@@ -2342,10 +2351,12 @@ const dailyTotal = allConsumptionsComplete
         padding: "12px 7px",
         textAlign: "center",
         background: christmasMode
-          ? "linear-gradient(180deg,#fffefa,#f7f8ef)"
+          ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
           : "#fbfdfb",
         minWidth: 0,
-        boxShadow: "0 2px 5px rgba(0,0,0,.035)"
+        boxShadow: christmasMode
+          ? "inset 0 3px 0 rgba(181,138,50,.30),0 2px 6px rgba(0,0,0,.05)"
+          : "0 2px 5px rgba(0,0,0,.035)"
       }}
     >
       <div style={{ fontSize: 22, marginBottom: 5 }}>
@@ -2441,7 +2452,7 @@ const dailyTotal = allConsumptionsComplete
           : "#fff",
         color: colors.text,
         border: christmasMode
-          ? `2px solid ${colors.gold}`
+          ? `5px double ${colors.gold}`
           : "1px solid #d5e1d8",
         borderRadius: 14,
         boxShadow: "0 5px 20px rgba(0,0,0,.07)"
@@ -2450,13 +2461,29 @@ const dailyTotal = allConsumptionsComplete
       {christmasMode && (
         <div
           style={{
-            textAlign: "center",
-            fontSize: "clamp(17px,3vw,25px)",
-            letterSpacing: 4,
-            marginBottom: 9
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            flexWrap: "wrap",
+            minHeight: 34,
+            margin: "-2px 0 10px",
+            padding: "5px 8px",
+            borderRadius: 8,
+            color: "#9b3038",
+            background: "linear-gradient(90deg,rgba(255,255,255,0),#f8f0dc 18%,#fffaf0 50%,#f8f0dc 82%,rgba(255,255,255,0))",
+            borderTop: "1px solid #d7bd7d",
+            borderBottom: "1px solid #d7bd7d",
+            fontSize: "clamp(16px,2.7vw,23px)",
+            letterSpacing: 2,
+            lineHeight: 1.2
           }}
         >
-          🎄 ✨ 🎀 ✨ 🎄
+          <span>🎄</span><span>✨</span><span>🎀</span>
+          <strong style={{ fontSize: 11, letterSpacing: 1.2, color: "#155637" }}>
+            BOAS FESTAS · ADECOAGRO MINING CLOUD
+          </strong>
+          <span>🎀</span><span>✨</span><span>🎄</span>
         </div>
       )}
 
@@ -2469,8 +2496,12 @@ const dailyTotal = allConsumptionsComplete
           justifyContent: "space-between",
           gap: 12,
           flexWrap: "wrap",
-          padding: "9px 5px 15px",
-          borderBottom: `3px solid ${colors.gold}`
+          padding: "11px 7px 15px",
+          borderBottom: `3px solid ${colors.gold}`,
+          background: christmasMode
+            ? "linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)"
+            : "transparent",
+          borderRadius: christmasMode ? "9px 9px 0 0" : 0
         }}
       >
         <div
@@ -2977,10 +3008,11 @@ const dailyTotal = allConsumptionsComplete
           textAlign: "center",
           marginTop: 17,
           paddingTop: 12,
-          borderTop: `2px solid ${colors.gold}`,
+          borderTop: christmasMode ? `3px double ${colors.gold}` : `2px solid ${colors.gold}`,
           color: christmasMode ? colors.red : "#718078",
           fontSize: 10,
-          fontWeight: 800
+          fontWeight: 800,
+          paddingBottom: christmasMode ? 5 : 0
         }}
       >
         {christmasMode ? (
