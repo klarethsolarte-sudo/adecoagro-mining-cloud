@@ -1911,12 +1911,16 @@ supervisor_instructions: form.supervisor_guidance
     return;
   }
 
-  setNotice(t.reportSaved);
+   setNotice(t.reportSaved);
   setSavedReport(result.data);
   setForm(createBlankForm());
   setEditing(null);
   await loadReports();
-}  async function statusChange(id, status) {
+  }
+}
+
+// Cambio de estado de operador
+async function statusChange(id, status) {
     if (!isAdmin) {
       setNotice(t.noPasswordPermission);
       return;
