@@ -1,4 +1,3 @@
-```javascript
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -6,14 +5,9 @@ import { VitePWA } from "vite-plugin-pwa";
 export default defineConfig({
   plugins: [
     react(),
-
     VitePWA({
       registerType: "autoUpdate",
-
-      includeAssets: [
-        "adeco-energia.jpg.jpg"
-      ],
-
+      includeAssets: ["adeco-energia.jpg.jpg"],
       manifest: {
         id: "/",
         name: "ADECOAGRO MINING CLOUD",
@@ -25,7 +19,6 @@ export default defineConfig({
         orientation: "any",
         start_url: "/",
         scope: "/",
-
         icons: [
           {
             src: "/icons/icon-192.png",
@@ -47,7 +40,6 @@ export default defineConfig({
           }
         ]
       },
-
       workbox: {
         navigateFallback: "/index.html",
         cleanupOutdatedCaches: true
@@ -55,4 +47,3 @@ export default defineConfig({
     })
   ]
 });
-```
