@@ -1,4 +1,4 @@
-
+```javascript
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
 
     VitePWA({
-      registerType: "prompt",
+      registerType: "autoUpdate",
 
       includeAssets: [
         "adeco-energia.jpg.jpg"
@@ -55,3 +55,4 @@ export default defineConfig({
     })
   ]
 });
+```
