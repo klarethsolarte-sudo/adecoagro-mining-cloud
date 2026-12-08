@@ -984,8 +984,13 @@ const [authLoading, setAuthLoading] = useState(false);
 
   const t = translations[lang] || translations["pt-BR"];
   // Carregar automaticamente os consumos A e B ao selecionar o turno C
+
 useEffect(() => {
-  if (!form.report_date || form.work_shift !== "C" || !session?.user?.id) {
+  if (
+    !form.report_date ||
+    form.work_shift !== "C" ||
+    !session?.user?.id
+  ) {
     return;
   }
 
@@ -995,13 +1000,14 @@ useEffect(() => {
     const { data, error } = await supabase
       .from("daily_reports")
       .select("*")
-      .eq("report_date", form.report_date);
+      .eq("report_date", form.report_date)
+      .in("work_shift", ["A", "B", "C"]);
 
     if (!active) return;
 
     if (error) {
       setNotice(
-        "No se pudieron cargar los consumos de los turnos A y B: " +
+        "No se pudieron cargar las lecturas de los turnos A y B: " +
         error.message
       );
       return;
@@ -1018,28 +1024,30 @@ useEffect(() => {
       item => item.work_shift === "B"
     );
 
+    const reportC = dayReports.find(
+      item => item.work_shift === "C"
+    );
+
     const consumptionA =
       reportA?.consumption_shift_a_kwh ??
       reportA?.shift_a_consumption_kwh ??
+      reportC?.consumption_shift_a_kwh ??
+      reportC?.shift_a_consumption_kwh ??
       "";
 
     const consumptionB =
       reportB?.consumption_shift_b_kwh ??
       reportB?.shift_b_consumption_kwh ??
+      reportC?.consumption_shift_b_kwh ??
+      reportC?.shift_b_consumption_kwh ??
       "";
+
+    if (!active) return;
 
     setForm(previous => ({
       ...previous,
-
-      consumption_shift_a_kwh:
-        previous.consumption_shift_a_kwh !== ""
-          ? previous.consumption_shift_a_kwh
-          : consumptionA,
-
-      consumption_shift_b_kwh:
-        previous.consumption_shift_b_kwh !== ""
-          ? previous.consumption_shift_b_kwh
-          : consumptionB
+      consumption_shift_a_kwh: consumptionA,
+      consumption_shift_b_kwh: consumptionB
     }));
   }
 
@@ -1048,7 +1056,11 @@ useEffect(() => {
   return () => {
     active = false;
   };
-}, [form.report_date, form.work_shift, session?.user?.id]);
+}, [
+  form.report_date,
+  form.work_shift,
+  session?.user?.id
+]);
 
 const onlineValue = Number(form.miners_online || 0);
 
@@ -1288,11 +1300,21 @@ async function loadReports() {
       return;
     }
 
+    const reportMonth = sharedReport.report_date.slice(0, 7);
+
+    const lastDay = new Date(
+      Number(reportMonth.slice(0, 4)),
+      Number(reportMonth.slice(5, 7)),
+      0
+    ).toISOString().slice(0, 10);
+
+    // Carregar as leituras anteriores e as do mês consultado
     const { data, error } = await supabase
       .from("daily_reports")
       .select("*")
-      .eq("report_date", sharedReport.report_date)
-      .order("created_at", { ascending: false });
+      .lte("report_date", lastDay)
+      .order("report_date", { ascending: true })
+      .order("created_at", { ascending: true });
 
     if (error) {
       setNotice(error.message);
@@ -1304,6 +1326,7 @@ async function loadReports() {
     return;
   }
 
+  // Carregar todos os relatórios normalmente
   const { data, error } = await supabase
     .from("daily_reports")
     .select("*")
@@ -1878,49 +1901,95 @@ supervisor_instructions: form.supervisor_guidance
         .single();
     }
 
-    if (result.error) {
+    
+if (result.error) {
   setNotice(result.error.message);
-} else {
-  if (form.work_shift === "C") {
-    const { error: completionError } = await supabase.rpc(
-      "complete_missing_shift_consumptions",
-      {
-        p_report_date: form.report_date,
-        p_consumption_shift_a_kwh: num(form.consumption_shift_a_kwh),
-        p_consumption_shift_b_kwh: num(form.consumption_shift_b_kwh)
-      }
-    );
+  return;
+}
 
-    setSavedReport(result.data);
-    setForm(createBlankForm());
-    setEditing(null);
-    await loadReports();
+// Completar as leituras A e B quando o turno C for salvo
+let completionError = null;
 
-    if (completionError) {
-      setNotice(
-        "Informe C guardado, pero no se pudieron completar A y B: " +
-        completionError.message
-      );
-    } else {
-      setNotice(
-        "Informe C guardado correctamente. Consumos pendientes de A y B completados."
-      );
+if (form.work_shift === "C") {
+  const { error } = await supabase.rpc(
+    "complete_missing_shift_consumptions",
+    {
+      p_report_date: form.report_date,
+      p_consumption_shift_a_kwh:
+        num(form.consumption_shift_a_kwh),
+      p_consumption_shift_b_kwh:
+        num(form.consumption_shift_b_kwh)
     }
+  );
 
-    return;
-  }
+  completionError = error;
+}
 
-   setNotice(t.reportSaved);
-  setSavedReport(result.data);
-  setForm(createBlankForm());
-  setEditing(null);
-  await loadReports();
+
+// Calcular o acumulado atualizado do mês
+const reportMonth = form.report_date.slice(0, 7);
+
+const [year, month] = reportMonth.split("-").map(Number);
+
+const lastDay = `${reportMonth}-${String(
+  new Date(year, month, 0).getDate()
+).padStart(2, "0")}`;
+
+const { data: monthReports, error: monthError } = await supabase
+  .from("daily_reports")
+  .select("*")
+  .lte("report_date", lastDay);
+
+let finalReport = result.data;
+let monthlyError = monthError;
+
+if (!monthError) {
+  const meterResult = calculateMeterConsumption(
+    monthReports || [],
+    reportMonth
+  );
+
+  const monthlyTotal = meterResult.monthlyTotal;
+
+  const { data: updatedReport, error: updateMonthlyError } =
+    await supabase
+      .from("daily_reports")
+      .update({
+        month_consumption_kwh: monthlyTotal
+      })
+      .eq("id", result.data.id)
+      .select()
+      .single();
+
+  if (updateMonthlyError) {
+    monthlyError = updateMonthlyError;
+  } else {
+    finalReport = updatedReport;
   }
 }
 
+setSavedReport(finalReport);
+setForm(createBlankForm());
+setEditing(null);
+
+await loadReports();
+
+if (completionError || monthlyError) {
+  setNotice(
+    "Informe guardado, mas houve um problema ao atualizar os consumos: " +
+    (completionError?.message || monthlyError?.message)
+  );
+} else {
+  setNotice(
+    "Informe guardado correctamente. Consumo mensual actualizado."
+  );
+}
+
+} // FIN DE LA FUNCIÓN save(e)
+
 // Cambio de estado de operador
-async function statusChange(id, status) {
-    if (!isAdmin) {
+async function statusChange(id, status) { 
+  if (!isAdmin) {
       setNotice(t.noPasswordPermission);
       return;
     }
@@ -2193,6 +2262,131 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
   }
 
  
+function calculateMeterConsumption(allReports, targetMonth) {
+  const grouped = new Map();
+
+  (allReports || []).forEach(report => {
+    if (!report.report_date) return;
+
+    if (!grouped.has(report.report_date)) {
+      grouped.set(report.report_date, []);
+    }
+
+    grouped.get(report.report_date).push(report);
+  });
+
+  const dates = [...grouped.keys()].sort();
+
+  let lastReading = null;
+  let monthlyTotal = 0;
+  let monthlyHasConsumption = false;
+
+  const dailyResults = {};
+
+  function getReading(rows, field, oldField) {
+    for (const row of rows) {
+      if (!row) continue;
+
+      const values = [
+        row[field],
+        row[oldField]
+      ];
+
+      for (const value of values) {
+        if (value === null || value === undefined || value === "") {
+          continue;
+        }
+
+        const number = Number(value);
+
+        if (Number.isFinite(number) && number >= 0) {
+          return number;
+        }
+      }
+    }
+
+    return null;
+  }
+
+  for (const date of dates) {
+    const dayReports = grouped.get(date);
+
+    const reportA = dayReports.find(
+      item => item.work_shift === "A"
+    );
+
+    const reportB = dayReports.find(
+      item => item.work_shift === "B"
+    );
+
+    const reportC = dayReports.find(
+      item => item.work_shift === "C"
+    );
+
+    const readings = {
+      A: getReading(
+        [reportA, reportC],
+        "consumption_shift_a_kwh",
+        "shift_a_consumption_kwh"
+      ),
+      B: getReading(
+        [reportB, reportC],
+        "consumption_shift_b_kwh",
+        "shift_b_consumption_kwh"
+      ),
+      C: getReading(
+        [reportC],
+        "consumption_shift_c_kwh",
+        "shift_c_consumption_kwh"
+      )
+    };
+
+    const daily = {
+      A: null,
+      B: null,
+      C: null,
+      total: 0,
+      hasConsumption: false
+    };
+
+    for (const shift of ["A", "B", "C"]) {
+      const reading = readings[shift];
+
+      if (reading === null) continue;
+
+      // A primeira leitura estabelece a referência.
+      if (lastReading === null) {
+        lastReading = reading;
+        continue;
+      }
+
+      // Não contabilizar leituras inferiores à anterior.
+      if (reading < lastReading) continue;
+
+      const consumption = reading - lastReading;
+
+      daily[shift] = consumption;
+      daily.total += consumption;
+      daily.hasConsumption = true;
+
+      lastReading = reading;
+
+      if (date.slice(0, 7) === targetMonth) {
+        monthlyTotal += consumption;
+        monthlyHasConsumption = true;
+      }
+    }
+
+    dailyResults[date] = daily;
+  }
+
+  return {
+    dailyResults,
+    monthlyTotal,
+    monthlyHasConsumption
+  };
+}
+
 
 function renderReport(r) {
   // O tema de Natal acompanha a data operacional do próprio relatório.
@@ -2220,117 +2414,67 @@ function renderReport(r) {
 
   const generators = Number(r.generators_running || 0);
 
-  const kwh =
-    r.month_consumption_kwh == null
-      ? "-"
-      : `${Number(r.month_consumption_kwh).toLocaleString("pt-BR")} kWh`;
-
  
-  // Buscar los informes A, B y C de la misma fecha
-  const reportA = reports.find(
-    item => item.report_date === r.report_date && item.work_shift === "A"
+
+  // Consumo real calculado pelas leituras acumuladas
+  const reportMonth = r.report_date?.slice(0, 7);
+
+  const meterResult = calculateMeterConsumption(
+    reports,
+    reportMonth
   );
 
-  const reportB = reports.find(
-    item => item.report_date === r.report_date && item.work_shift === "B"
-  );
+  const dailyConsumption =
+    meterResult.dailyResults[r.report_date] || {
+      A: null,
+      B: null,
+      C: null,
+      total: 0,
+      hasConsumption: false
+    };
 
-  const reportC = reports.find(
-    item => item.report_date === r.report_date && item.work_shift === "C"
-  );
+  const consumptionA = dailyConsumption.A;
+  const consumptionB = dailyConsumption.B;
+  const consumptionC = dailyConsumption.C;
 
-// Consumo individual de cada turno
-const consumptionA =
-  reportA?.consumption_shift_a_kwh ??
-  reportA?.shift_a_consumption_kwh ??
-  (
-    r.work_shift === "A" || r.work_shift === "C"
-      ? r.consumption_shift_a_kwh ?? r.shift_a_consumption_kwh
-      : null
-  );
+  const formatKwh = value =>
+    value == null
+      ? "-"
+      : `${Number(value).toLocaleString("pt-BR", {
+          maximumFractionDigits: 2
+        })} kWh`;
 
-const consumptionB =
-  reportB?.consumption_shift_b_kwh ??
-  reportB?.shift_b_consumption_kwh ??
-  (
-    r.work_shift === "B" || r.work_shift === "C"
-      ? r.consumption_shift_b_kwh ?? r.shift_b_consumption_kwh
-      : null
-  );
+  const consumptionValues = [
+    consumptionA,
+    consumptionB,
+    consumptionC
+  ];
 
-const consumptionC =
-  reportC?.consumption_shift_c_kwh ??
-  reportC?.shift_c_consumption_kwh ??
-  (
-    r.work_shift === "C"
-      ? r.consumption_shift_c_kwh ?? r.shift_c_consumption_kwh
-      : null
-  );
+  const allConsumptionsComplete =
+    consumptionValues.every(value => value !== null);
 
-const formatKwh = value =>
-  value == null || value === ""
-    ? "-"
-    : `${Number(value).toLocaleString("pt-BR")} kWh`;
+  const dailyTotal = dailyConsumption.hasConsumption
+    ? dailyConsumption.total
+    : null;
 
-const consumptionValues = [
-  consumptionA,
-  consumptionB,
-  consumptionC
-];
+  const dailyTotalLabel = dailyTotal !== null
+    ? "CONSUMO REGISTRADO DO DIA"
+    : "AGUARDANDO LEITURA";
 
-const allConsumptionsComplete = consumptionValues.every(
-  value =>
-    value != null &&
-    value !== "" &&
-    Number.isFinite(Number(value))
-);
+  const dailyTotalMessage = dailyTotal !== null
+    ? "Soma das diferenças das leituras disponíveis."
+    : "Aguardando uma nova leitura para calcular o consumo.";
 
-// Leituras acumuladas dos turnos A, B e C
-const readingA =
-  consumptionA === null || consumptionA === ""
-    ? null
-    : Number(consumptionA);
+  const monthlyTotal = meterResult.monthlyTotal;
 
-const readingB =
-  consumptionB === null || consumptionB === ""
-    ? null
-    : Number(consumptionB);
+  const monthlyHasConsumption =
+    meterResult.monthlyHasConsumption;
 
-const readingC =
-  consumptionC === null || consumptionC === ""
-    ? null
-    : Number(consumptionC);
-
-// Validar a sequência das leituras
-const validReadingOrder =
-  [readingA, readingB, readingC]
-    .filter(value => value !== null)
-    .every(value => Number.isFinite(value) && value >= 0) &&
-  (readingA === null || readingB === null || readingA <= readingB) &&
-  (readingB === null || readingC === null || readingB <= readingC) &&
-  (readingA === null || readingC === null || readingA <= readingC);
-
-let dailyTotal = null;
-let dailyTotalLabel = "CONSUMO PENDENTE";
-let dailyTotalMessage = "Aguardando a leitura acumulada do turno C.";
-
-if (!validReadingOrder) {
-  dailyTotalLabel = "LEITURAS FORA DE ORDEM";
-  dailyTotalMessage = "Verifique os valores das leituras A, B e C.";
-} else if (readingC !== null && readingA !== null) {
-  dailyTotal = readingC - readingA;
-  dailyTotalLabel = "CONSUMO TOTAL DO DIA";
-  dailyTotalMessage = "Calculado pela diferença entre C e A.";
-} else if (readingC !== null && readingB !== null) {
-  dailyTotal = readingC - readingB;
-  dailyTotalLabel = "CONSUMO PARCIAL (B → C)";
-  dailyTotalMessage =
-    "Leitura A ausente. Este valor representa somente o consumo entre B e C.";
-} else if (readingC !== null) {
-  dailyTotalLabel = "CÁLCULO INCOMPLETO";
-  dailyTotalMessage =
-    "Não há leitura inicial A ou B disponível para calcular o consumo.";
-}
+  const kwh = monthlyHasConsumption
+    ? `${monthlyTotal.toLocaleString("pt-BR", {
+        maximumFractionDigits: 2
+      })} kWh`
+    : "-";
 
 const colors = {
     green: "#07502f",
