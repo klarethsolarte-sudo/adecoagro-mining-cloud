@@ -908,6 +908,17 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
 
+  // Atualiza o tema automaticamente mesmo se a aplicação ficar aberta na virada do mês.
+  useEffect(() => {
+    const updateCurrentMonth = () => setCurrentMonth(new Date().getMonth());
+    const intervalId = window.setInterval(updateCurrentMonth, 60 * 1000);
+    window.addEventListener("focus", updateCurrentMonth);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", updateCurrentMonth);
+    };
+  }, []);
+
   const [lang, setLang] = useState(
     localStorage.getItem("amc-lang") || "pt-BR"
   );
@@ -1088,20 +1099,6 @@ const containerAvailability = form.container_miners_online === ""
     Boolean(profile?.must_change_password);
 
   const latestReport = reports[0] || null;
-  const latestReportMonth = latestReport?.report_date?.slice(0, 7);
-  const latestMeterResult = latestReport
-    ? calculateMeterConsumption(reports, latestReportMonth)
-    : null;
-  const latestStoredMonthly = latestReport?.month_consumption_kwh;
-  const latestMonthlyValue = latestMeterResult?.monthlyHasConsumption
-    ? latestMeterResult.monthlyTotal
-    : (latestStoredMonthly === null || latestStoredMonthly === undefined || latestStoredMonthly === ""
-        ? null
-        : Number(latestStoredMonthly));
-  const latestMonthlyLabel = Number.isFinite(latestMonthlyValue)
-    ? `${latestMonthlyValue.toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kWh`
-    : "-";
-
 const sharedId = new URLSearchParams(
   window.location.search
 ).get("report");
@@ -1317,8 +1314,7 @@ async function loadReports() {
       .select("*")
       .lte("report_date", lastDay)
       .order("report_date", { ascending: true })
-      .order("created_at", { ascending: true })
-      .limit(10000);
+      .order("created_at", { ascending: true });
 
     if (error) {
       setNotice(error.message);
@@ -1334,9 +1330,7 @@ async function loadReports() {
   const { data, error } = await supabase
     .from("daily_reports")
     .select("*")
-    .order("report_date", { ascending: false })
-    .order("created_at", { ascending: false })
-    .limit(10000);
+    .order("created_at", { ascending: false });
 
   if (error) {
     setNotice(error.message);
@@ -1843,6 +1837,31 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
+    // Impedir o registro de uma leitura acumulada inferior à última válida.
+    // Assim o operador pode corrigir um possível erro de digitação antes de salvar.
+    const currentMeterField = {
+      A: "consumption_shift_a_kwh",
+      B: "consumption_shift_b_kwh",
+      C: "consumption_shift_c_kwh"
+    }[form.work_shift];
+    const currentMeterReading = num(form[currentMeterField]);
+    const previousMeterReading = getPreviousValidMeterReading(
+      reports,
+      form.report_date,
+      form.work_shift
+    );
+
+    if (
+      currentMeterReading !== null &&
+      previousMeterReading !== null &&
+      currentMeterReading < previousMeterReading
+    ) {
+      setNotice(
+        `ATENÇÃO: a leitura do medidor (${currentMeterReading.toLocaleString("pt-BR") } kWh) está abaixo da última leitura válida (${previousMeterReading.toLocaleString("pt-BR")} kWh). Verifique e corrija o valor antes de salvar.`
+      );
+      return;
+    }
+
     const payload = {
       report_date: form.report_date,
       work_shift: form.work_shift,
@@ -1944,10 +1963,7 @@ const lastDay = `${reportMonth}-${String(
 const { data: monthReports, error: monthError } = await supabase
   .from("daily_reports")
   .select("*")
-  .lte("report_date", lastDay)
-  .order("report_date", { ascending: true })
-  .order("created_at", { ascending: true })
-  .limit(10000);
+  .lte("report_date", lastDay);
 
 let finalReport = result.data;
 let monthlyError = monthError;
@@ -1958,9 +1974,7 @@ if (!monthError) {
     reportMonth
   );
 
-  const monthlyTotal = meterResult.monthlyHasConsumption
-    ? meterResult.monthlyTotal
-    : null;
+  const monthlyTotal = meterResult.monthlyTotal;
 
   const { data: updatedReport, error: updateMonthlyError } =
     await supabase
@@ -2276,64 +2290,81 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
 function calculateMeterConsumption(allReports, targetMonth) {
   const grouped = new Map();
 
-  // Ordenar primero los registros para que, cuando haya más de un registro
-  // del mismo turno, el resultado sea estable y reproducible.
-  const orderedReports = [...(allReports || [])]
-    .filter(report => report?.report_date)
-    .sort((a, b) => {
-      const dateCompare = String(a.report_date).localeCompare(String(b.report_date));
-      if (dateCompare !== 0) return dateCompare;
-      return String(a.created_at || "").localeCompare(String(b.created_at || ""));
-    });
+  (allReports || []).forEach(report => {
+    if (!report.report_date) return;
 
-  orderedReports.forEach(report => {
-    const date = String(report.report_date).slice(0, 10);
-    if (!grouped.has(date)) grouped.set(date, []);
-    grouped.get(date).push(report);
+    if (!grouped.has(report.report_date)) {
+      grouped.set(report.report_date, []);
+    }
+
+    grouped.get(report.report_date).push(report);
   });
 
   const dates = [...grouped.keys()].sort();
-  const dailyResults = {};
+
   let lastReading = null;
   let monthlyTotal = 0;
   let monthlyHasConsumption = false;
+
+  const dailyResults = {};
 
   function getReading(rows, field, oldField) {
     for (const row of rows) {
       if (!row) continue;
 
-      for (const value of [row[field], row[oldField]]) {
-        if (value === null || value === undefined || value === "") continue;
+      const values = [
+        row[field],
+        row[oldField]
+      ];
+
+      for (const value of values) {
+        if (value === null || value === undefined || value === "") {
+          continue;
+        }
+
         const number = Number(value);
-        if (Number.isFinite(number) && number >= 0) return number;
+
+        if (Number.isFinite(number) && number >= 0) {
+          return number;
+        }
       }
     }
+
     return null;
   }
 
   for (const date of dates) {
-    const dayReports = grouped.get(date) || [];
-    const reportA = dayReports.find(item => item.work_shift === "A");
-    const reportB = dayReports.find(item => item.work_shift === "B");
-    const reportC = dayReports.find(item => item.work_shift === "C");
+    const dayReports = grouped.get(date);
 
-    // A leitura do turno C pode conter A e B quando esses valores foram
-    // completados pela rotina do banco. Preferimos sempre o relatório do
-    // próprio turno e usamos C apenas como alternativa.
-    const readings = [
-      {
-        shift: "A",
-        value: getReading([reportA, reportC], "consumption_shift_a_kwh", "shift_a_consumption_kwh")
-      },
-      {
-        shift: "B",
-        value: getReading([reportB, reportC], "consumption_shift_b_kwh", "shift_b_consumption_kwh")
-      },
-      {
-        shift: "C",
-        value: getReading([reportC], "consumption_shift_c_kwh", "shift_c_consumption_kwh")
-      }
-    ];
+    const reportA = dayReports.find(
+      item => item.work_shift === "A"
+    );
+
+    const reportB = dayReports.find(
+      item => item.work_shift === "B"
+    );
+
+    const reportC = dayReports.find(
+      item => item.work_shift === "C"
+    );
+
+    const readings = {
+      A: getReading(
+        [reportA, reportC],
+        "consumption_shift_a_kwh",
+        "shift_a_consumption_kwh"
+      ),
+      B: getReading(
+        [reportB, reportC],
+        "consumption_shift_b_kwh",
+        "shift_b_consumption_kwh"
+      ),
+      C: getReading(
+        [reportC],
+        "consumption_shift_c_kwh",
+        "shift_c_consumption_kwh"
+      )
+    };
 
     const daily = {
       A: null,
@@ -2343,32 +2374,29 @@ function calculateMeterConsumption(allReports, targetMonth) {
       hasConsumption: false
     };
 
-    // As leituras são acumuladas: cada turno é comparado com a última
-    // leitura válida disponível, mesmo que existam turnos/dias ausentes.
-    for (const item of readings) {
-      const reading = item.value;
+    for (const shift of ["A", "B", "C"]) {
+      const reading = readings[shift];
+
       if (reading === null) continue;
 
-      // A primeira leitura apenas estabelece a linha de base.
+      // A primeira leitura estabelece a referência.
       if (lastReading === null) {
         lastReading = reading;
         continue;
       }
 
-      // Se o medidor foi reiniciado/trocado, a leitura menor vira a nova
-      // linha de base. Assim, as leituras seguintes voltam a ser calculadas.
-      if (reading < lastReading) {
-        lastReading = reading;
-        continue;
-      }
+      // Não contabilizar leituras inferiores à anterior.
+      if (reading < lastReading) continue;
 
       const consumption = reading - lastReading;
-      lastReading = reading;
-      daily[item.shift] = consumption;
+
+      daily[shift] = consumption;
       daily.total += consumption;
       daily.hasConsumption = true;
 
-      if (targetMonth && date.slice(0, 7) === targetMonth) {
+      lastReading = reading;
+
+      if (date.slice(0, 7) === targetMonth) {
         monthlyTotal += consumption;
         monthlyHasConsumption = true;
       }
@@ -2377,7 +2405,69 @@ function calculateMeterConsumption(allReports, targetMonth) {
     dailyResults[date] = daily;
   }
 
-  return { dailyResults, monthlyTotal, monthlyHasConsumption };
+  return {
+    dailyResults,
+    monthlyTotal,
+    monthlyHasConsumption
+  };
+}
+
+
+function getPreviousValidMeterReading(allReports, targetDate, targetShift) {
+  const shiftOrder = { A: 1, B: 2, C: 3 };
+  const targetOrder = shiftOrder[targetShift] || 0;
+  const events = [];
+
+  (allReports || []).forEach(report => {
+    if (!report?.report_date) return;
+
+    const reportShift = report.work_shift;
+    const reportOrder = shiftOrder[reportShift] || 0;
+    const isBeforeTarget =
+      report.report_date < targetDate ||
+      (report.report_date === targetDate && reportOrder < targetOrder);
+
+    if (!isBeforeTarget) return;
+
+    const fields = [
+      ["A", "consumption_shift_a_kwh", "shift_a_consumption_kwh"],
+      ["B", "consumption_shift_b_kwh", "shift_b_consumption_kwh"],
+      ["C", "consumption_shift_c_kwh", "shift_c_consumption_kwh"]
+    ];
+
+    fields.forEach(([shift, field, legacyField]) => {
+      const raw = report[field] ?? report[legacyField];
+      if (raw === null || raw === undefined || raw === "") return;
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0) return;
+      events.push({ date: report.report_date, order: shiftOrder[shift], value });
+    });
+
+    // Relatórios antigos guardavam a leitura acumulada no campo mensal.
+    const hasShiftReading = fields.some(([, field, legacyField]) =>
+      report[field] !== null && report[field] !== undefined && report[field] !== "" ||
+      report[legacyField] !== null && report[legacyField] !== undefined && report[legacyField] !== ""
+    );
+    if (!hasShiftReading && report.month_consumption_kwh !== null &&
+        report.month_consumption_kwh !== undefined && report.month_consumption_kwh !== "") {
+      const value = Number(report.month_consumption_kwh);
+      if (Number.isFinite(value) && value >= 0 && reportOrder) {
+        events.push({ date: report.report_date, order: reportOrder, value });
+      }
+    }
+  });
+
+  events.sort((a, b) =>
+    a.date.localeCompare(b.date) || a.order - b.order
+  );
+
+  let lastValid = null;
+  for (const event of events) {
+    if (lastValid === null || event.value >= lastValid) {
+      lastValid = event.value;
+    }
+  }
+  return lastValid;
 }
 
 
@@ -2459,22 +2549,12 @@ function renderReport(r) {
     : "Aguardando uma nova leitura para calcular o consumo.";
 
   const monthlyTotal = meterResult.monthlyTotal;
-  const storedMonthlyTotal =
-    r.month_consumption_kwh === null ||
-    r.month_consumption_kwh === undefined ||
-    r.month_consumption_kwh === ""
-      ? null
-      : Number(r.month_consumption_kwh);
 
-  // Prioriza o cálculo pelas leituras acumuladas. Se o histórico completo
-  // não estiver disponível (por exemplo, em um link público/QR), utiliza
-  // o acumulado que já foi gravado no próprio relatório.
-  const monthlyValue = meterResult.monthlyHasConsumption
-    ? monthlyTotal
-    : (Number.isFinite(storedMonthlyTotal) ? storedMonthlyTotal : null);
+  const monthlyHasConsumption =
+    meterResult.monthlyHasConsumption;
 
-  const kwh = monthlyValue !== null
-    ? `${monthlyValue.toLocaleString("pt-BR", {
+  const kwh = monthlyHasConsumption
+    ? `${monthlyTotal.toLocaleString("pt-BR", {
         maximumFractionDigits: 2
       })} kWh`
     : "-";
@@ -4087,7 +4167,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                     </div>
                     <div className="metric-card">
                       <span>{t.month}</span>
-                      <strong>{latestMonthlyLabel}</strong>
+                      <strong>{latestReport.month_consumption_kwh ?? 0} kWh</strong>
                     </div>
                     <div className="metric-card">
                       <span>{t.activeGenerators}</span>
