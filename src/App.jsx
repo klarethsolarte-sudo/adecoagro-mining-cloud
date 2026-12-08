@@ -2285,14 +2285,54 @@ const allConsumptionsComplete = consumptionValues.every(
     Number.isFinite(Number(value))
 );
 
-const dailyTotal = allConsumptionsComplete
-  ? consumptionValues.reduce(
-      (sum, value) => sum + Number(value),
-      0
-    )
-  : null;
+// Leituras acumuladas dos turnos A, B e C
+const readingA =
+  consumptionA === null || consumptionA === ""
+    ? null
+    : Number(consumptionA);
 
-  const colors = {
+const readingB =
+  consumptionB === null || consumptionB === ""
+    ? null
+    : Number(consumptionB);
+
+const readingC =
+  consumptionC === null || consumptionC === ""
+    ? null
+    : Number(consumptionC);
+
+// Validar a sequência das leituras
+const validReadingOrder =
+  [readingA, readingB, readingC]
+    .filter(value => value !== null)
+    .every(value => Number.isFinite(value) && value >= 0) &&
+  (readingA === null || readingB === null || readingA <= readingB) &&
+  (readingB === null || readingC === null || readingB <= readingC) &&
+  (readingA === null || readingC === null || readingA <= readingC);
+
+let dailyTotal = null;
+let dailyTotalLabel = "CONSUMO PENDENTE";
+let dailyTotalMessage = "Aguardando a leitura acumulada do turno C.";
+
+if (!validReadingOrder) {
+  dailyTotalLabel = "LEITURAS FORA DE ORDEM";
+  dailyTotalMessage = "Verifique os valores das leituras A, B e C.";
+} else if (readingC !== null && readingA !== null) {
+  dailyTotal = readingC - readingA;
+  dailyTotalLabel = "CONSUMO TOTAL DO DIA";
+  dailyTotalMessage = "Calculado pela diferença entre C e A.";
+} else if (readingC !== null && readingB !== null) {
+  dailyTotal = readingC - readingB;
+  dailyTotalLabel = "CONSUMO PARCIAL (B → C)";
+  dailyTotalMessage =
+    "Leitura A ausente. Este valor representa somente o consumo entre B e C.";
+} else if (readingC !== null) {
+  dailyTotalLabel = "CÁLCULO INCOMPLETO";
+  dailyTotalMessage =
+    "Não há leitura inicial A ou B disponível para calcular o consumo.";
+}
+
+const colors = {
     green: "#07502f",
     darkGreen: "#06472d",
     middleGreen: "#08703f",
