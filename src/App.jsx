@@ -1800,6 +1800,16 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
+    const assignedNames = form.operator_assignments.map(item => item.name.trim().toLowerCase());
+    if (form.operator_assignments.some(item => !item.name.trim())) {
+      setNotice("Selecciona un operador para cada fila agregada.");
+      return;
+    }
+    if (new Set(assignedNames).size !== assignedNames.length) {
+      setNotice("No puedes seleccionar el mismo operador más de una vez en el informe.");
+      return;
+    }
+
     const containerOnline = Number(form.container_miners_online);
 
     if (form.container_miners_online === "" || !Number.isInteger(containerOnline) || containerOnline < 0 || containerOnline > TOTAL_CONTAINER_MINERS) {
