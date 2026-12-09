@@ -684,6 +684,7 @@ function getOperationalInfo(date = new Date()) {
 function createBlankForm() {
   return {
     ...getOperationalInfo(),
+    operator_assignments: [],
     operator_names: "",
     rest_type: "none",
     rest_person: "",
@@ -930,6 +931,9 @@ export default function App() {
   const [historyShift, setHistoryShift] = useState("");
   const [historyOperator, setHistoryOperator] = useState("");
   const [users, setUsers] = useState([]);
+  const [operatorDirectory, setOperatorDirectory] = useState([]);
+  const [newDirectoryOperator, setNewDirectoryOperator] = useState("");
+  const [editingDirectoryOperator, setEditingDirectoryOperator] = useState(null);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState("");
 
@@ -1265,6 +1269,7 @@ async function loadProfile(currentSession = session) {
     !data.must_change_password
   ) {
     await loadReports();
+    await loadOperatorDirectory();
 
     if (
       currentSession.user.email?.toLowerCase() === ADMIN
@@ -1274,6 +1279,64 @@ async function loadProfile(currentSession = session) {
   }
 }
 
+
+async function loadOperatorDirectory() {
+  const { data, error } = await supabase
+    .from("operator_directory")
+    .select("id,name,active")
+    .eq("active", true)
+    .order("name", { ascending: true });
+
+  if (error) {
+    setOperatorDirectory([]);
+    setNotice("No se pudo cargar el directorio de operadores: " + error.message);
+    return;
+  }
+  setOperatorDirectory(data || []);
+}
+
+async function addDirectoryOperator(e) {
+  e.preventDefault();
+  const name = newDirectoryOperator.trim();
+  if (!name) return;
+  const { error } = await supabase
+    .from("operator_directory")
+    .insert({ name, active: true });
+  if (error) {
+    setNotice("No se pudo agregar el operador: " + error.message);
+    return;
+  }
+  setNewDirectoryOperator("");
+  await loadOperatorDirectory();
+}
+
+async function renameDirectoryOperator(id, nameValue) {
+  const name = String(nameValue || "").trim();
+  if (!name) return;
+  const { error } = await supabase
+    .from("operator_directory")
+    .update({ name })
+    .eq("id", id);
+  if (error) {
+    setNotice("No se pudo cambiar el nombre: " + error.message);
+    return;
+  }
+  setEditingDirectoryOperator(null);
+  await loadOperatorDirectory();
+}
+
+async function deactivateDirectoryOperator(id) {
+  if (!window.confirm("¿Desactivar este operador? Los informes anteriores conservarán su nombre.")) return;
+  const { error } = await supabase
+    .from("operator_directory")
+    .update({ active: false })
+    .eq("id", id);
+  if (error) {
+    setNotice("No se pudo desactivar el operador: " + error.message);
+    return;
+  }
+  await loadOperatorDirectory();
+}
 
 async function loadReports() {
   const sharedId = new URLSearchParams(
