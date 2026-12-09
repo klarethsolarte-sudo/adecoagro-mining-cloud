@@ -1116,9 +1116,7 @@ const filteredReports = reports.filter(report => {
 
   const matchesOperator =
     !historyOperator ||
-    String(report.operators || "")
-      .toLowerCase()
-      .includes(historyOperator.toLowerCase());
+    (String(report.operators || "") + " " + (report.operator_assignments || []).map(item => item.name).join(" ")).toLowerCase().includes(historyOperator.toLowerCase());
 
   return matchesDate && matchesShift && matchesOperator;
 });   useEffect(() => {
@@ -1829,14 +1827,6 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
-    if (
-      form.rest_type !== "none" &&
-      !form.rest_person.trim()
-    ) {
-      setNotice(t.restPersonRequired);
-      return;
-    }
-
     // Impedir o registro de uma leitura acumulada inferior à última válida.
     // Assim o operador pode corrigir um possível erro de digitação antes de salvar.
     const currentMeterField = {
@@ -1866,10 +1856,9 @@ if (online > TOTAL_MINERS) {
       report_date: form.report_date,
       work_shift: form.work_shift,
       created_by: session.user.id,
-      operators: form.operator_names,
-      day_off: form.rest_type === "none"
-        ? "No"
-        : `${form.rest_type}|${form.rest_person.trim()}`,
+      operators: form.operator_assignments.map(item => item.name).join(", "),
+      day_off: "No",
+      operator_assignments: form.operator_assignments.map(item => ({ ...item })),
       hashrate_ph: num(form.hashrate),
       miners_online: num(form.miners_online),
       miners_offline: offline,
@@ -2148,17 +2137,7 @@ const consumptionB =
     setForm({
       report_date: r.report_date,
       work_shift: r.work_shift || "",
-      operator_names: r.operators || "",
-      rest_type: dayOff.includes("|")
-        ? dayOff.split("|")[0]
-        : (
-          ["folga", "atestado", "banco de horas", "ferias", "falta"].includes(oldType)
-            ? oldType
-            : (["sí", "sim"].includes(oldType) ? "folga" : "none")
-        ),
-      rest_person: dayOff.includes("|")
-        ? dayOff.split("|").slice(1).join("|")
-        : "",
+      operator_assignments: Array.isArray(r.operator_assignments) && r.operator_assignments.length ? r.operator_assignments.map(item => ({ operator_id: item.operator_id || "", name: item.name || "", status: item.status || "operacion" })) : (r.operators ? String(r.operators).split(",").map(name => ({ operator_id: "", name: name.trim(), status: "operacion" })) : []),
       hashrate: r.hashrate_ph ?? "",
       miners_online: r.miners_online ?? "",
       miners_offline: r.miners_offline ?? "",
@@ -2919,9 +2898,7 @@ const colors = {
             lineHeight: 1.6
           }}
         >
-          {Array.isArray(r.operators)
-            ? r.operators.join(", ")
-            : (r.operators || "Não informado")}
+          {Array.isArray(r.operator_assignments) && r.operator_assignments.length ? r.operator_assignments.map(item => item.name + " — " + operatorStatusLabel(item.status)).join(" · ") : (Array.isArray(r.operators) ? r.operators.join(", ") : (r.operators || "Não informado"))}
         </div>
       </section>
 
@@ -3742,6 +3719,10 @@ async function exportJpg(r) {
   }
 }
 
+  function operatorStatusLabel(status) {
+    return ({ operacion: "En operación", folga: "Folga / descanso", ferias: "Férias / vacaciones", banco_horas: "Banco de horas", atestado: "Atestado médico", falta: "Falta / ausencia" })[status] || status || "En operación";
+  }
+
   function label(k) {
     return ({
       report_date: t.date,
@@ -4156,12 +4137,10 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
               </button>
 
               {isAdmin && (
-                <button
-                  className={activeSection === "users" ? "menu-active" : "menu-button"}
-                  onClick={() => setActiveSection("users")}
-                >
-                  👥 {t.admin}
-                </button>
+                <>
+                  <button className={activeSection === "users" ? "menu-active" : "menu-button"} onClick={() => setActiveSection("users")}>👥 {t.admin}</button>
+                  <button className={activeSection === "operators" ? "menu-active" : "menu-button"} onClick={() => setActiveSection("operators")}>🧑‍🔧 Gestión de Operadores</button>
+                </>
               )}
 
               <button
@@ -4194,9 +4173,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
 >
   <span>{t.operators}</span>
   <strong>
-    {Array.isArray(latestReport.operators)
-      ? latestReport.operators.join(", ")
-      : String(latestReport.operators || "").trim() || "—"}
+    {Array.isArray(latestReport.operator_assignments) && latestReport.operator_assignments.length ? latestReport.operator_assignments.map(item => item.name + " — " + operatorStatusLabel(item.status)).join(" · ") : (Array.isArray(latestReport.operators) ? latestReport.operators.join(", ") : String(latestReport.operators || "").trim() || "—")}
   </strong>
 </div>
                     <div className="metric-card">
@@ -4230,6 +4207,34 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
               </section>
 
               <form onSubmit={save} lang={lang} spellCheck={true}>
+                <section className="panel" style={{ margin: "12px 0", padding: 14 }}>
+                  <h3>Operadores del turno</h3>
+                  <p>Selecciona las personas de este informe y asigna a cada una su situación. Cada nuevo informe comienza sin nombres seleccionados.</p>
+                  {form.operator_assignments.map((assignment, index) => (
+                    <div key={index} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr) auto", gap: 8, alignItems: "end", marginBottom: 10 }}>
+                      <label>Operador
+                        <select value={assignment.operator_id || assignment.name} onChange={e => {
+                          const chosen = operatorDirectory.find(item => item.id === e.target.value);
+                          const next = [...form.operator_assignments];
+                          next[index] = chosen ? { operator_id: chosen.id, name: chosen.name, status: assignment.status || "operacion" } : { ...assignment, operator_id: "", name: e.target.value };
+                          setForm({ ...form, operator_assignments: next });
+                        }} required>
+                          <option value="">Seleccionar operador</option>
+                          {operatorDirectory.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                          {assignment.name && !operatorDirectory.some(item => item.name === assignment.name) && <option value={assignment.name}>{assignment.name} (histórico)</option>}
+                        </select>
+                      </label>
+                      <label>Situación
+                        <select value={assignment.status} onChange={e => { const next = [...form.operator_assignments]; next[index] = { ...assignment, status: e.target.value }; setForm({ ...form, operator_assignments: next }); }}>
+                          <option value="operacion">En operación</option><option value="folga">Folga / descanso</option><option value="ferias">Férias / vacaciones</option><option value="banco_horas">Banco de horas</option><option value="atestado">Atestado médico</option><option value="falta">Falta / ausencia</option>
+                        </select>
+                      </label>
+                      <button type="button" className="danger" onClick={() => setForm({ ...form, operator_assignments: form.operator_assignments.filter((_, i) => i !== index) })}>Quitar</button>
+                    </div>
+                  ))}
+                  <button type="button" className="secondary" onClick={() => setForm({ ...form, operator_assignments: [...form.operator_assignments, { operator_id: "", name: "", status: "operacion" }] })} disabled={!operatorDirectory.length}>+ Agregar operador al informe</button>
+                  {!operatorDirectory.length && <p>No hay operadores activos disponibles. Solicita al administrador que agregue nombres.</p>}
+                </section>
                 <div className="fields">
                   {fields.map(k => (
                     <label
@@ -4536,6 +4541,19 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   );
                 })
               )}
+            </section>
+          )}
+
+          {activeSection === "operators" && isAdmin && (
+            <section className="panel">
+              <h2>Gestión de Operadores</h2>
+              <p>Lista independiente de las cuentas de acceso. Desactivar un nombre no lo elimina de los informes anteriores.</p>
+              <form onSubmit={addDirectoryOperator} style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "end" }}>
+                <label style={{ flex: "1 1 240px" }}>Nombre completo<input value={newDirectoryOperator} onChange={e => setNewDirectoryOperator(e.target.value)} maxLength={120} placeholder="Nombre del nuevo operador" required /></label>
+                <button type="submit">Agregar operador</button>
+              </form>
+              <h3>Operadores activos ({operatorDirectory.length})</h3>
+              {operatorDirectory.map(item => <div key={item.id} className="userrow"><div className="userrow-main">{editingDirectoryOperator?.id === item.id ? <form onSubmit={e => { e.preventDefault(); renameDirectoryOperator(item.id, editingDirectoryOperator.name); }}><input value={editingDirectoryOperator.name} onChange={e => setEditingDirectoryOperator({ ...editingDirectoryOperator, name: e.target.value })} required /><button type="submit">Guardar nombre</button><button type="button" className="secondary" onClick={() => setEditingDirectoryOperator(null)}>Cancelar</button></form> : <b>{item.name}</b>}</div><div className="userrow-actions"><button type="button" className="secondary" onClick={() => setEditingDirectoryOperator({ id: item.id, name: item.name })}>Editar</button><button type="button" className="danger" onClick={() => deactivateDirectoryOperator(item.id)}>Desactivar</button></div></div>)}
             </section>
           )}
 
