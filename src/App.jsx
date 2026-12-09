@@ -1077,6 +1077,23 @@ const containerAvailability = form.container_miners_online === ""
   ? ""
   : ((containerOnlineValue / TOTAL_CONTAINER_MINERS) * 100).toFixed(2);
 
+// Prévia automática do acumulado mensal com base nas leituras dos turnos A, B e C.
+const monthlyConsumptionPreview = form.report_date
+  ? calculateMeterConsumption(
+      [
+        ...reports.filter(report => report.id !== editing),
+        {
+          report_date: form.report_date,
+          work_shift: form.work_shift,
+          consumption_shift_a_kwh: form.consumption_shift_a_kwh || null,
+          consumption_shift_b_kwh: form.consumption_shift_b_kwh || null,
+          consumption_shift_c_kwh: form.consumption_shift_c_kwh || null
+        }
+      ],
+      form.report_date.slice(0, 7)
+    ).monthlyTotal
+  : 0;
+
   const isAdmin =
     session?.user?.email?.toLowerCase() === ADMIN;
 
@@ -1933,7 +1950,7 @@ if (online > TOTAL_MINERS) {
       container_miners_online: containerOnline,
       container_availability_pct: Number(((containerOnline / TOTAL_CONTAINER_MINERS) * 100).toFixed(2)),
       power_mw: num(form.power_mw),
-     month_consumption_kwh: num(form.monthly_kwh),
+     month_consumption_kwh: monthlyConsumptionPreview,
 
 // Consumo de energia por turno
 consumption_shift_a_kwh: num(form.consumption_shift_a_kwh),
@@ -4440,6 +4457,14 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     value={containerAvailability}
     readOnly
     placeholder="0.00"
+  />
+ ) : k === "monthly_kwh" ? (
+  <input
+    type="number"
+    value={monthlyConsumptionPreview}
+    readOnly
+    aria-readonly="true"
+    title="Calculado automaticamente pelas leituras dos turnos A, B e C"
   />
 ) : k === "generators_online" ? (
   <select
