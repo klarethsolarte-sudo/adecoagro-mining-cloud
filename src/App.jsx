@@ -685,9 +685,6 @@ function createBlankForm() {
   return {
     ...getOperationalInfo(),
     operator_assignments: [],
-    operator_names: "",
-    rest_type: "none",
-    rest_person: "",
     hashrate: "",
     miners_online: "",
     miners_offline: "",
@@ -715,9 +712,6 @@ const fields = [
   // Identificação do relatório
   "report_date",
   "work_shift",
-  "operator_names",
-  "rest_type",
-  "rest_person",
 
   // Indicadores operacionais
   "hashrate",
