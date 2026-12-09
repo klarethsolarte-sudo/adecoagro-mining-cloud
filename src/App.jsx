@@ -2886,6 +2886,45 @@ const colors = {
         </div>
       </header>
 
+      {/* OPERADORES DO TURNO */}
+      <section
+        style={{
+          marginTop: 14,
+          marginBottom: 14,
+          padding: 13,
+          border: `1px solid ${colors.border}`,
+          borderRadius: 11,
+          background: colors.lightGreen,
+          boxShadow: "0 2px 6px rgba(0,0,0,.04)"
+        }}
+      >
+        <div
+          style={{
+            color: colors.darkGreen,
+            fontSize: 13,
+            fontWeight: 900,
+            marginBottom: 7
+          }}
+        >
+          👷 OPERADORES DO TURNO
+        </div>
+
+        <div
+          style={{
+            color: colors.text,
+            fontSize: 13,
+            fontWeight: 700,
+            whiteSpace: "pre-wrap",
+            overflowWrap: "anywhere",
+            lineHeight: 1.6
+          }}
+        >
+          {Array.isArray(r.operators)
+            ? r.operators.join(", ")
+            : (r.operators || "Não informado")}
+        </div>
+      </section>
+
       {/* INDICADORES OPERACIONAIS */}
 
       <div style={{ marginTop: 17 }}>
@@ -4429,11 +4468,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   return (
                     <article className="report" key={r.id}>
                       <div className="reporthead">
-                        <h3>
-                          {r.report_date} · {r.work_shift ? `Turno ${r.work_shift} · ` : ""}
-                          {r.operators}
-                        </h3>
-
+                       <h3>
+  {r.report_date} · {r.work_shift ? `Turno ${r.work_shift}` : ""}
+</h3>
                         <div className="report-actions">
                           <button
                             className="secondary"
