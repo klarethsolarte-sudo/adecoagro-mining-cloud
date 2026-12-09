@@ -2295,7 +2295,39 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
       return;
     }
 
-    setNotice(t.reportDeleted);
+    // Recalcular o acumulado mensal após excluir o relatório.
+    // A leitura removida deixa de participar do cálculo e o último total
+    // passa a refletir somente os relatórios que continuam cadastrados.
+    const reportMonth = r.report_date?.slice(0, 7);
+    let recalculationError = null;
+
+    if (reportMonth) {
+      const [year, month] = reportMonth.split("-").map(Number);
+      const monthStart = `${reportMonth}-01`;
+      const monthEnd = `${reportMonth}-${String(new Date(year, month, 0).getDate()).padStart(2, "0")}`;
+
+      const { data: remainingReports, error: reportsError } = await supabase
+        .from("daily_reports")
+        .select("*")
+        .lte("report_date", monthEnd);
+
+      if (reportsError) {
+        recalculationError = reportsError;
+      } else {
+        const monthlyTotal = calculateMeterConsumption(
+          remainingReports || [],
+          reportMonth
+        ).monthlyTotal;
+
+        const { error: updateError } = await supabase
+          .from("daily_reports")
+          .update({ month_consumption_kwh: monthlyTotal })
+          .gte("report_date", monthStart)
+          .lte("report_date", monthEnd);
+
+        if (updateError) recalculationError = updateError;
+      }
+    }
 
     if (editing === r.id) {
       setEditing(null);
@@ -2303,6 +2335,12 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
     }
 
     await loadReports();
+
+    setNotice(
+      recalculationError
+        ? "Informe excluído, mas não foi possível atualizar o consumo mensal: " + recalculationError.message
+        : t.reportDeleted + " Consumo mensal recalculado."
+    );
   }
 
   function restText(value) {
