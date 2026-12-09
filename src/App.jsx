@@ -1903,6 +1903,11 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
+    if (form.generators_online === "") {
+      setNotice("Selecciona la cantidad de geradores em operação.");
+      return;
+    }
+
     if (
       Number(form.generators_online) < 0 ||
       Number(form.generators_online) > 3
@@ -4290,7 +4295,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 )}
               </section>
 
-              <form onSubmit={save} lang={lang} spellCheck={true}>
+              <form onSubmit={save} lang={lang} spellCheck={true} noValidate>
                 <section className="panel" style={{ margin: "12px 0", padding: 14 }}>
                   <h3>Operadores del turno</h3>
                   <p>Selecciona las personas de este informe y asigna a cada una su situación. Cada nuevo informe comienza sin nombres seleccionados.</p>
