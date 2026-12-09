@@ -1095,6 +1095,7 @@ const monthlyConsumptionPreview = form.report_date
   : 0;
 
   const isAdmin =
+    (profile?.role === "admin" && profile?.status === "approved") ||
     session?.user?.email?.toLowerCase() === ADMIN;
 
   const userName =
@@ -1283,6 +1284,7 @@ async function loadProfile(currentSession = session) {
     await loadOperatorDirectory();
 
     if (
+      data.role === "admin" ||
       currentSession.user.email?.toLowerCase() === ADMIN
     ) {
       await loadUsers();
