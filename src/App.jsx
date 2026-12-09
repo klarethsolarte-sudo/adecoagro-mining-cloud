@@ -4188,6 +4188,17 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 </div>
                 {latestReport ? (
                   <div className="dashboard-grid">
+                    <div
+  className="metric-card"
+  style={{ gridColumn: "1 / -1" }}
+>
+  <span>{t.operators}</span>
+  <strong>
+    {Array.isArray(latestReport.operators)
+      ? latestReport.operators.join(", ")
+      : String(latestReport.operators || "").trim() || "—"}
+  </strong>
+</div>
                     <div className="metric-card">
                       <span>{t.minersOnline}</span>
                       <strong>{latestReport.miners_online ?? 0}</strong>
