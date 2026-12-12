@@ -4306,6 +4306,25 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
             <section className="panel">
               <h2>{t.title}</h2>
 
+              {notice && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    margin: "12px 0",
+                    padding: "11px 13px",
+                    borderRadius: 8,
+                    border: "1px solid #c7d8ca",
+                    background: "#f0f7f1",
+                    color: "#174c35",
+                    fontWeight: 600,
+                    overflowWrap: "anywhere"
+                  }}
+                >
+                  {notice}
+                </p>
+              )}
+
               <section className="dashboard-section" aria-label={t.dashboard}>
                 <div className="dashboard-heading">
                   <h3>{t.dashboard}</h3>
