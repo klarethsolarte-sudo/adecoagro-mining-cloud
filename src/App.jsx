@@ -1935,12 +1935,30 @@ if (online > TOTAL_MINERS) {
       B: "consumption_shift_b_kwh",
       C: "consumption_shift_c_kwh"
     }[form.work_shift];
-    const currentMeterReading = num(form[currentMeterField]);
+    let currentMeterReading = num(form[currentMeterField]);
     const previousMeterReading = getPreviousValidMeterReading(
       reports,
       form.report_date,
       form.work_shift
     );
+
+    // Planta totalmente parada: uma leitura digitada como zero significa
+    // ausência de consumo, não uma reinicialização do medidor acumulado.
+    const plantStopped =
+      online === 0 &&
+      num(form.power_mw) === 0;
+
+    let carriedForwardStoppedMeter = false;
+
+    if (
+      currentMeterReading === 0 &&
+      previousMeterReading !== null &&
+      previousMeterReading > 0 &&
+      plantStopped
+    ) {
+      currentMeterReading = previousMeterReading;
+      carriedForwardStoppedMeter = true;
+    }
 
     if (
       currentMeterReading !== null &&
@@ -1952,6 +1970,13 @@ if (online > TOTAL_MINERS) {
       );
       return;
     }
+
+    const meterReadingsToSave = {
+      consumption_shift_a_kwh: num(form.consumption_shift_a_kwh),
+      consumption_shift_b_kwh: num(form.consumption_shift_b_kwh),
+      consumption_shift_c_kwh: num(form.consumption_shift_c_kwh)
+    };
+    meterReadingsToSave[currentMeterField] = currentMeterReading;
 
     const payload = {
       report_date: form.report_date,
@@ -1970,9 +1995,9 @@ if (online > TOTAL_MINERS) {
      month_consumption_kwh: monthlyConsumptionPreview,
 
 // Consumo de energia por turno
-consumption_shift_a_kwh: num(form.consumption_shift_a_kwh),
-consumption_shift_b_kwh: num(form.consumption_shift_b_kwh),
-consumption_shift_c_kwh: num(form.consumption_shift_c_kwh),
+consumption_shift_a_kwh: meterReadingsToSave.consumption_shift_a_kwh,
+consumption_shift_b_kwh: meterReadingsToSave.consumption_shift_b_kwh,
+consumption_shift_c_kwh: meterReadingsToSave.consumption_shift_c_kwh,
 
 generators_running: num(form.generators_online),
 occurrences: form.incidents,
@@ -2096,7 +2121,9 @@ if (completionError || monthlyError) {
   );
 } else {
   setNotice(
-    "Informe guardado correctamente. Consumo mensual actualizado."
+    carriedForwardStoppedMeter
+      ? `Informe guardado. Planta parada: leitura acumulada mantida em ${previousMeterReading.toLocaleString("pt-BR")} kWh e consumo adicional do turno igual a 0 kWh. Consumo mensal preservado.`
+      : "Informe guardado correctamente. Consumo mensual actualizado."
   );
 }
 
