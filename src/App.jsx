@@ -930,6 +930,7 @@ export default function App() {
   const [editingDirectoryOperator, setEditingDirectoryOperator] = useState(null);
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState("");
+  const [savingReport, setSavingReport] = useState(false);
 
   const [qrReport, setQrReport] = useState(null);
   const [qrImage, setQrImage] = useState("");
@@ -1844,6 +1845,15 @@ async function loadReports() {
 
   async function save(e) {
     e.preventDefault();
+    if (savingReport) return;
+    setSavingReport(true);
+    setNotice("");
+
+    try {
+      if (!session?.user?.id) {
+        setNotice("Sua sessão expirou. Entre novamente antes de salvar o relatório.");
+        return;
+      }
 const online = Number(form.miners_online || 0);
 const offline = TOTAL_MINERS - online;
 
@@ -2089,6 +2099,13 @@ if (completionError || monthlyError) {
     "Informe guardado correctamente. Consumo mensual actualizado."
   );
 }
+
+} catch (error) {
+      console.error("Erro inesperado ao salvar relatório:", error);
+      setNotice("Não foi possível concluir o salvamento: " + (error?.message || "erro inesperado. Verifique sua conexão e tente novamente."));
+    } finally {
+      setSavingReport(false);
+    }
 
 } // FIN DE LA FUNCIÓN save(e)
 
@@ -4565,7 +4582,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   ))}
                 </div>
 
-                <button type="submit">{t.save}</button>
+                <button type="submit" disabled={savingReport}>{savingReport ? "Salvando relatório..." : t.save}</button>
 
                 {editing && (
                   <button
