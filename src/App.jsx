@@ -903,6 +903,8 @@ function VoiceField({ as = "textarea", value, onChange, lang = "pt-BR", rows = 3
   const [listening, setListening] = React.useState(false);
   const [voiceError, setVoiceError] = React.useState("");
   const recognitionRef = React.useRef(null);
+  const valueRef = React.useRef(value);
+  valueRef.current = value;
 
   const voiceText = lang === "es-419"
     ? { start: "Dictar por voz", stop: "Detener dictado", unsupported: "Dictado por voz no compatible con este navegador.", denied: "No fue posible acceder al micrófono. Verifique el permiso." }
@@ -932,7 +934,14 @@ function VoiceField({ as = "textarea", value, onChange, lang = "pt-BR", rows = 3
     setVoiceError("");
     try {
       const recognition = new SpeechRecognition();
-      recognition.lang = lang === "es-419" ? "es-ES" : lang === "en-US" ? "en-US" : "pt-BR";
+      const browserLanguage = (navigator.language || "").toLowerCase();
+      recognition.lang = browserLanguage.startsWith("es")
+        ? "es-ES"
+        : browserLanguage.startsWith("en")
+          ? "en-US"
+          : browserLanguage.startsWith("pt")
+            ? "pt-BR"
+            : lang === "es-419" ? "es-ES" : lang === "en-US" ? "en-US" : "pt-BR";
       recognition.continuous = true;
       recognition.interimResults = false;
       recognition.onresult = event => {
@@ -941,9 +950,11 @@ function VoiceField({ as = "textarea", value, onChange, lang = "pt-BR", rows = 3
           if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
         }
         if (transcript.trim()) {
-          const current = String(value || "");
+          const current = String(valueRef.current || "");
           const separator = current && !/[\\s]$/.test(current) ? " " : "";
-          onChange(current + separator + transcript.trim());
+          const updated = current + separator + transcript.trim();
+          valueRef.current = updated;
+          onChange(updated);
         }
       };
       recognition.onerror = event => {
