@@ -899,6 +899,90 @@ const reportStyles = {
   christmasFooter: { borderTop: "1px solid #b58a32", color: "#8b2633" }
 };
 
+function VoiceField({ as = "textarea", value, onChange, lang = "pt-BR", rows = 3, disabled = false, ...props }) {
+  const [listening, setListening] = React.useState(false);
+  const [voiceError, setVoiceError] = React.useState("");
+  const recognitionRef = React.useRef(null);
+
+  const voiceText = lang === "es-419"
+    ? { start: "Dictar por voz", stop: "Detener dictado", unsupported: "Dictado por voz no compatible con este navegador.", denied: "No fue posible acceder al micrófono. Verifique el permiso." }
+    : lang === "en-US"
+      ? { start: "Voice dictation", stop: "Stop dictation", unsupported: "Voice dictation is not supported by this browser.", denied: "Could not access the microphone. Check its permission." }
+      : { start: "Ditado por voz", stop: "Parar ditado", unsupported: "Ditado por voz não compatível com este navegador.", denied: "Não foi possível acessar o microfone. Verifique a permissão." };
+
+  React.useEffect(() => () => {
+    if (recognitionRef.current) {
+      try { recognitionRef.current.onend = null; recognitionRef.current.stop(); } catch (_) {}
+    }
+  }, []);
+
+  function toggleVoice() {
+    if (listening) {
+      try { recognitionRef.current?.stop(); } catch (_) {}
+      setListening(false);
+      return;
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setVoiceError(voiceText.unsupported);
+      return;
+    }
+
+    setVoiceError("");
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = lang === "es-419" ? "es-ES" : lang === "en-US" ? "en-US" : "pt-BR";
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onresult = event => {
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+        }
+        if (transcript.trim()) {
+          const current = String(value || "");
+          const separator = current && !/[\\s]$/.test(current) ? " " : "";
+          onChange(current + separator + transcript.trim());
+        }
+      };
+      recognition.onerror = event => {
+        setListening(false);
+        setVoiceError(event.error === "not-allowed" || event.error === "service-not-allowed" ? voiceText.denied : voiceText.denied);
+      };
+      recognition.onend = () => setListening(false);
+      recognitionRef.current = recognition;
+      recognition.start();
+      setListening(true);
+    } catch (_) {
+      setListening(false);
+      setVoiceError(voiceText.denied);
+    }
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
+      <div style={{ display: "flex", alignItems: "stretch", gap: 7 }}>
+        {as === "textarea" ? (
+          <textarea {...props} rows={rows} lang={lang} spellCheck={true} value={value} disabled={disabled}
+            onChange={e => onChange(e.target.value)} style={{ ...(props.style || {}), flex: 1, minWidth: 0 }} />
+        ) : (
+          <input {...props} type="text" lang={lang} spellCheck={true} value={value} disabled={disabled}
+            onChange={e => onChange(e.target.value)} style={{ ...(props.style || {}), flex: 1, minWidth: 0 }} />
+        )}
+        <button type="button" className={listening ? "danger" : "secondary"} onClick={toggleVoice}
+          disabled={disabled} title={listening ? voiceText.stop : voiceText.start}
+          aria-label={listening ? voiceText.stop : voiceText.start}
+          style={{ minWidth: 46, padding: "8px 10px", alignSelf: as === "textarea" ? "stretch" : "center" }}>
+          {listening ? "■" : "🎙️"}
+        </button>
+      </div>
+      {listening && <small style={{ color: "#176b43", fontWeight: 600 }}>● {lang === "es-419" ? "Escuchando..." : lang === "en-US" ? "Listening..." : "Ouvindo..."}</small>}
+      {voiceError && <small role="status" style={{ color: "#a33", fontSize: 12 }}>{voiceError}</small>}
+    </div>
+  );
+}
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -4488,16 +4572,11 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                           </option>
                         </select>
                       ) : k === "rest_person" ? (
-                        <input
-                          type="text"
-                          lang={lang}
-                          spellCheck={true}
+                        <VoiceField
                           value={form.rest_person}
                           disabled={form.rest_type === "none"}
-                          onChange={e => setForm({
-                            ...form,
-                            rest_person: e.target.value
-                          })}
+                          lang={lang}
+                          onChange={value => setForm({ ...form, rest_person: value })}
                           placeholder={form.rest_type === "none" ? t.noRest : t.restPerson}
                           required={form.rest_type !== "none"}
                         />
@@ -4507,15 +4586,11 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                         "next_shift_pending",
                         "supervisor_guidance"
                       ].includes(k) ? (
-                        <textarea
-                          rows="3"
+                        <VoiceField
+                          rows={3}
                           lang={lang}
-                          spellCheck={true}
                           value={form[k]}
-                          onChange={e => setForm({
-                            ...form,
-                            [k]: e.target.value
-                          })}
+                          onChange={value => setForm({ ...form, [k]: value })}
                         />
 ) : k === "miners_online" ? (
   <input
