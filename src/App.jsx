@@ -3001,16 +3001,14 @@ const colors = {
         </div>
       )}
 
-      {/* CABEÇALHO INSTITUCIONAL */}
-
+      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
         style={{
-          display: "flex",
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
           alignItems: "center",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          padding: "11px 7px 15px",
+          gap: 14,
+          padding: "12px 4px 16px",
           borderBottom: `3px solid ${colors.gold}`,
           background: christmasMode
             ? "linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)"
@@ -3022,8 +3020,7 @@ const colors = {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 11,
-            flex: "1 1 210px",
+            gap: 12,
             minWidth: 0
           }}
         >
@@ -3032,45 +3029,38 @@ const colors = {
             alt="ADECOAGRO"
             crossOrigin="anonymous"
             style={{
-              width: 76,
-              height: 68,
+              width: 104,
+              height: 78,
               objectFit: "contain",
-              flexShrink: 0
+              flex: "0 0 104px"
             }}
           />
-
-          <div>
-            <div
-              style={{
-                fontSize: "clamp(18px,3vw,25px)",
-                fontWeight: 900,
-                color: colors.green,
-                lineHeight: 1.1,
-                letterSpacing: ".3px"
-              }}
-            >
+          <div style={{ minWidth: 0 }}>
+            <div style={{
+              fontSize: "clamp(18px,2.4vw,25px)",
+              fontWeight: 900,
+              color: colors.green,
+              lineHeight: 1.05,
+              letterSpacing: ".2px"
+            }}>
               ADECOAGRO
             </div>
-
-            <div
-              style={{
-                fontSize: 14,
-                fontWeight: 900,
-                color: colors.darkGreen,
-                letterSpacing: "1px"
-              }}
-            >
+            <div style={{
+              fontSize: "clamp(12px,1.7vw,15px)",
+              fontWeight: 900,
+              color: colors.darkGreen,
+              letterSpacing: ".8px",
+              marginTop: 3
+            }}>
               MINING CLOUD
             </div>
-
-            <div
-              style={{
-                fontSize: 9,
-                color: colors.muted,
-                fontWeight: 700,
-                marginTop: 3
-              }}
-            >
+            <div style={{
+              fontSize: 9,
+              color: colors.muted,
+              fontWeight: 800,
+              letterSpacing: ".45px",
+              marginTop: 4
+            }}>
               ENERGIA EM CRESCIMENTO
             </div>
           </div>
@@ -3078,61 +3068,65 @@ const colors = {
 
         <div
           style={{
-            flex: "2 1 260px",
+            minWidth: 0,
+            justifySelf: "stretch",
+            alignSelf: "center",
+            boxSizing: "border-box",
             background: "linear-gradient(110deg,#06472d,#08703f)",
             color: "#fff",
-            borderRadius: 11,
-            padding: "12px 15px",
-            borderBottom: `3px solid ${colors.gold}`
+            borderRadius: 10,
+            padding: "13px 16px",
+            borderBottom: `3px solid ${colors.gold}`,
+            boxShadow: "0 3px 9px rgba(0,55,30,.12)"
           }}
         >
-          <div
-            style={{
-              fontSize: "clamp(16px,2.7vw,23px)",
-              fontWeight: 900,
-              lineHeight: 1.2
-            }}
-          >
+          <div style={{
+            fontSize: "clamp(14px,1.8vw,19px)",
+            fontWeight: 900,
+            lineHeight: 1.2,
+            overflowWrap: "anywhere"
+          }}>
             📊 {t.reportSubtitle || "Relatório Diário Operacional"}
           </div>
-
-          <div
-            style={{
-              fontSize: 11,
-              fontStyle: "italic",
-              fontWeight: 600,
-              marginTop: 5,
-              opacity: .9
-            }}
-          >
+          <div style={{
+            fontSize: 10,
+            fontStyle: "italic",
+            fontWeight: 600,
+            marginTop: 5,
+            opacity: .92
+          }}>
             Controle e acompanhamento operacional
           </div>
         </div>
 
         <div
           style={{
+            boxSizing: "border-box",
             background: colors.lightGreen,
             border: `1px solid ${colors.border}`,
-            borderRadius: 11,
-            padding: "11px 14px",
-            minWidth: 155,
-            color: colors.text
+            borderRadius: 10,
+            padding: "10px 12px",
+            minWidth: 142,
+            color: colors.text,
+            justifySelf: "end"
           }}
         >
-          <div style={{ fontSize: 10, fontWeight: 700 }}>
+          <div style={{ fontSize: 10, fontWeight: 800 }}>
             ▦ {t.dateLabel}
           </div>
-
-          <strong style={{ fontSize: 17 }}>
+          <strong style={{
+            display: "block",
+            fontSize: 16,
+            lineHeight: 1.25,
+            whiteSpace: "nowrap"
+          }}>
             {r.report_date || "-"}
           </strong>
-
-          <div style={{ marginTop: 6, fontSize: 12 }}>
+          <div style={{ marginTop: 5, fontSize: 11, whiteSpace: "nowrap" }}>
             🌙 {t.shift}: <strong>{r.work_shift || "-"}</strong>
           </div>
         </div>
       </header>
-
       {/* OPERADORES DO TURNO */}
       <section
         style={{
