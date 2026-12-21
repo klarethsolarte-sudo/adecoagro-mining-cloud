@@ -2048,10 +2048,13 @@ if (online > TOTAL_MINERS) {
       report.report_date < form.report_date &&
       report.report_date.slice(0, 7) !== form.report_date.slice(0, 7)
     );
+    // Um novo mês não significa, por si só, que o medidor foi reiniciado.
+    // O reset só é confirmado quando a leitura cai em relação à leitura anterior
+    // do mesmo mês operacional.
     const meterResetDetected =
       currentMeterReading !== null &&
-      ((!hasEarlierReportsThisMonth && hasReportsFromPreviousMonth) ||
-       (previousMeterReading !== null && currentMeterReading < previousMeterReading));
+      previousMeterReading !== null &&
+      currentMeterReading < previousMeterReading;
 
     const meterHistory = calculateMeterConsumption(
       reports.filter(report => report.report_date < form.report_date),
@@ -2066,11 +2069,9 @@ if (online > TOTAL_MINERS) {
     const automaticResetEstimate = recentDailyConsumption.length
       ? recentDailyConsumption.reduce((sum, value) => sum + value, 0) / recentDailyConsumption.length
       : 0;
-    const manualResetEstimate = form.meter_reset_estimated_kwh === "" ||
-      form.meter_reset_estimated_kwh === null || form.meter_reset_estimated_kwh === undefined
-      ? null : Number(form.meter_reset_estimated_kwh);
-    // O novo ciclo sempre começa em zero; não aplicar média estimada.
-    const resetEstimateToSave = null;
+    // O ajuste manual representa somente o consumo ocorrido antes do reset
+    // que ainda não foi registrado em nenhum relatório.
+    let manualResetConsumption = null;
 
     // Planta totalmente parada: uma leitura digitada como zero significa
     // ausência de consumo, não uma reinicialização do medidor acumulado.
@@ -2090,42 +2091,43 @@ if (online > TOTAL_MINERS) {
       carriedForwardStoppedMeter = true;
     }
 
-    if (
-      currentMeterReading !== null &&
-      previousMeterReading !== null &&
-      currentMeterReading < previousMeterReading
-    ) {
-      const suggestedResetReading = currentMeterReading;
+    if (meterResetDetected) {
       const enteredResetReading = window.prompt(
-        "CONTADOR REINICIADO\n\nA leitura atual é menor que a leitura anterior. Informe ou corrija o novo valor de referência do contador (kWh).\n\nO consumo mensal será zerado e o novo ciclo começará a partir deste valor.",
-        String(suggestedResetReading)
+        "CONTADOR REINICIADO\\n\\nInforme a nova leitura de referência do medidor (kWh).",
+        String(currentMeterReading)
       );
-
-      // Cancelar o aviso cancela o salvamento para evitar registrar uma base incorreta.
       if (enteredResetReading === null) {
-        setNotice("Salvamento cancelado. Confirme a nova leitura do contador para continuar.");
+        setNotice("Salvamento cancelado. Confirme a nova leitura do contador.");
         return;
       }
-
-      const normalizedResetReading = enteredResetReading
-        .trim()
-        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+      const normalizedResetReading = enteredResetReading.trim()
+        .replace(/\\.(?=\\d{3}(?:\\D|$))/g, "")
         .replace(",", ".");
       const confirmedResetReading = Number(normalizedResetReading);
-
-      if (
-        normalizedResetReading === "" ||
-        !Number.isFinite(confirmedResetReading) ||
-        confirmedResetReading < 0
-      ) {
+      if (normalizedResetReading === "" || !Number.isFinite(confirmedResetReading) || confirmedResetReading < 0) {
         setNotice("Leitura inválida. Informe um valor numérico igual ou maior que zero.");
         return;
       }
 
-      currentMeterReading = confirmedResetReading;
-      setNotice(
-        `CONTADOR REINICIADO: nova referência confirmada em ${currentMeterReading.toLocaleString("pt-BR")} kWh. O consumo mensal deste novo ciclo começa em 0 kWh.`
+      const enteredManualConsumption = window.prompt(
+        "AJUSTE MANUAL DO RESET\\n\\nInforme o consumo (kWh) ocorrido antes do reset que ainda NÃO foi contabilizado. Digite 0 se todo o consumo anterior já estiver registrado.",
+        "0"
       );
+      if (enteredManualConsumption === null) {
+        setNotice("Salvamento cancelado. Informe o ajuste manual ou digite 0.");
+        return;
+      }
+      const normalizedManualConsumption = enteredManualConsumption.trim()
+        .replace(/\\.(?=\\d{3}(?:\\D|$))/g, "")
+        .replace(",", ".");
+      const confirmedManualConsumption = Number(normalizedManualConsumption);
+      if (normalizedManualConsumption === "" || !Number.isFinite(confirmedManualConsumption) || confirmedManualConsumption < 0) {
+        setNotice("Consumo manual inválido. Informe um valor numérico igual ou maior que zero.");
+        return;
+      }
+
+      currentMeterReading = confirmedResetReading;
+      manualResetConsumption = confirmedManualConsumption;
     }
 
     const meterReadingsToSave = {
@@ -2152,8 +2154,8 @@ if (online > TOTAL_MINERS) {
      month_consumption_kwh: monthlyConsumptionPreview,
       meter_reset_detected: meterResetDetected || Boolean(form.meter_reset_detected),
       meter_reset_estimated_kwh: meterResetDetected
-        ? resetEstimateToSave
-        : (form.meter_reset_detected ? (manualResetEstimate ?? num(form.meter_reset_estimated_kwh)) : null),
+        ? manualResetConsumption
+        : (form.meter_reset_detected ? num(form.meter_reset_estimated_kwh) : null),
       meter_reset_previous_reading: meterResetDetected
         ? previousMeterReading
         : (form.meter_reset_previous_reading === "" ? null : num(form.meter_reset_previous_reading)),
@@ -2668,21 +2670,24 @@ function calculateMeterConsumption(allReports, targetMonth) {
       const explicitReset = Boolean(sourceReport?.meter_reset_detected);
       const reset = explicitReset || (lastReading !== null && reading < lastReading);
 
-      // A leitura do RESET é somente a nova base: nenhum turno herda
-      // consumo do ciclo anterior. Todos começam visualmente em zero.
+      // No reset, a leitura atual vira a nova base. O ajuste manual é
+      // somado apenas uma vez como consumo ainda não contabilizado.
       if (reset) {
+        const manualAdjustment = Number(sourceReport?.meter_reset_estimated_kwh || 0);
+        const safeAdjustment = Number.isFinite(manualAdjustment) && manualAdjustment > 0
+          ? manualAdjustment : 0;
         daily.A = 0;
         daily.B = 0;
         daily.C = 0;
-        daily.total = 0;
+        daily.total = safeAdjustment;
         daily.hasConsumption = true;
         daily.estimated = false;
         if (date.slice(0, 7) === targetMonth) {
-          monthlyTotal = 0;
+          monthlyTotal = safeAdjustment;
           monthlyHasConsumption = true;
         }
         lastReading = reading;
-        daily[shift] = 0;
+        daily[shift] = safeAdjustment;
         continue;
       }
 
