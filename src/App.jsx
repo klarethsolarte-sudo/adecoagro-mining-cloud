@@ -698,6 +698,10 @@ function createBlankForm() {
     consumption_shift_a_kwh: "",
     consumption_shift_b_kwh: "",
     consumption_shift_c_kwh: "",
+    meter_reset_detected: false,
+    meter_reset_estimated_kwh: "",
+    meter_reset_previous_reading: "",
+    meter_reset_base_reading: "",
 
     generators_online: "",
     incidents: "",
@@ -2041,6 +2045,27 @@ if (online > TOTAL_MINERS) {
       previousMeterReading !== null &&
       currentMeterReading < previousMeterReading;
 
+    const meterHistory = calculateMeterConsumption(
+      reports.filter(report => report.report_date < form.report_date),
+      form.report_date.slice(0, 7)
+    );
+    const recentDailyConsumption = Object.entries(meterHistory.dailyResults)
+      .filter(([date, day]) => date < form.report_date && day.hasConsumption &&
+        !day.estimated && Number.isFinite(day.total) && day.total >= 0)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(-7)
+      .map(([, day]) => day.total);
+    const automaticResetEstimate = recentDailyConsumption.length
+      ? recentDailyConsumption.reduce((sum, value) => sum + value, 0) / recentDailyConsumption.length
+      : 0;
+    const manualResetEstimate = form.meter_reset_estimated_kwh === "" ||
+      form.meter_reset_estimated_kwh === null || form.meter_reset_estimated_kwh === undefined
+      ? null : Number(form.meter_reset_estimated_kwh);
+    const resetEstimateToSave = meterResetDetected
+      ? (manualResetEstimate !== null && Number.isFinite(manualResetEstimate) && manualResetEstimate >= 0
+          ? manualResetEstimate : automaticResetEstimate)
+      : null;
+
     // Planta totalmente parada: uma leitura digitada como zero significa
     // ausência de consumo, não uma reinicialização do medidor acumulado.
     const plantStopped =
@@ -2091,6 +2116,16 @@ if (online > TOTAL_MINERS) {
       container_availability_pct: Number(((containerOnline / TOTAL_CONTAINER_MINERS) * 100).toFixed(2)),
       power_mw: num(form.power_mw),
      month_consumption_kwh: monthlyConsumptionPreview,
+      meter_reset_detected: meterResetDetected || Boolean(form.meter_reset_detected),
+      meter_reset_estimated_kwh: meterResetDetected
+        ? resetEstimateToSave
+        : (form.meter_reset_detected ? (manualResetEstimate ?? num(form.meter_reset_estimated_kwh)) : null),
+      meter_reset_previous_reading: meterResetDetected
+        ? previousMeterReading
+        : (form.meter_reset_previous_reading === "" ? null : num(form.meter_reset_previous_reading)),
+      meter_reset_base_reading: meterResetDetected
+        ? currentMeterReading
+        : (form.meter_reset_base_reading === "" ? null : num(form.meter_reset_base_reading)),
 
 // Consumo de energia por turno
 consumption_shift_a_kwh: meterReadingsToSave.consumption_shift_a_kwh,
@@ -2385,6 +2420,10 @@ const consumptionB =
 consumption_shift_a_kwh: consumptionA ?? "",
 consumption_shift_b_kwh: consumptionB ?? "",
 consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
+      meter_reset_detected: Boolean(r.meter_reset_detected),
+      meter_reset_estimated_kwh: r.meter_reset_estimated_kwh ?? "",
+      meter_reset_previous_reading: r.meter_reset_previous_reading ?? "",
+      meter_reset_base_reading: r.meter_reset_base_reading ?? "",
       generators_online: r.generators_running ?? "",
       incidents: r.occurrences || "",
       maintenance: r.maintenance || "",
@@ -2541,127 +2580,69 @@ consumption_shift_c_kwh: r.consumption_shift_c_kwh ?? "",
  
 function calculateMeterConsumption(allReports, targetMonth) {
   const grouped = new Map();
-
   (allReports || []).forEach(report => {
-    if (!report.report_date) return;
-
-    if (!grouped.has(report.report_date)) {
-      grouped.set(report.report_date, []);
-    }
-
+    if (!report?.report_date) return;
+    if (!grouped.has(report.report_date)) grouped.set(report.report_date, []);
     grouped.get(report.report_date).push(report);
   });
-
   const dates = [...grouped.keys()].sort();
-
   let lastReading = null;
   let monthlyTotal = 0;
   let monthlyHasConsumption = false;
-
   const dailyResults = {};
-
+  const recentValidDailyTotals = [];
   function getReading(rows, field, oldField) {
     for (const row of rows) {
       if (!row) continue;
-
-      const values = [
-        row[field],
-        row[oldField]
-      ];
-
-      for (const value of values) {
-        if (value === null || value === undefined || value === "") {
-          continue;
-        }
-
+      for (const value of [row[field], row[oldField]]) {
+        if (value === null || value === undefined || value === "") continue;
         const number = Number(value);
-
-        if (Number.isFinite(number) && number >= 0) {
-          return number;
-        }
+        if (Number.isFinite(number) && number >= 0) return number;
       }
     }
-
     return null;
   }
-
   for (const date of dates) {
     const dayReports = grouped.get(date);
-
-    const reportA = dayReports.find(
-      item => item.work_shift === "A"
-    );
-
-    const reportB = dayReports.find(
-      item => item.work_shift === "B"
-    );
-
-    const reportC = dayReports.find(
-      item => item.work_shift === "C"
-    );
-
+    const reportA = dayReports.find(item => item.work_shift === "A");
+    const reportB = dayReports.find(item => item.work_shift === "B");
+    const reportC = dayReports.find(item => item.work_shift === "C");
     const readings = {
-      A: getReading(
-        [reportA, reportC],
-        "consumption_shift_a_kwh",
-        "shift_a_consumption_kwh"
-      ),
-      B: getReading(
-        [reportB, reportC],
-        "consumption_shift_b_kwh",
-        "shift_b_consumption_kwh"
-      ),
-      C: getReading(
-        [reportC],
-        "consumption_shift_c_kwh",
-        "shift_c_consumption_kwh"
-      )
+      A: getReading([reportA, reportC], "consumption_shift_a_kwh", "shift_a_consumption_kwh"),
+      B: getReading([reportB, reportC], "consumption_shift_b_kwh", "shift_b_consumption_kwh"),
+      C: getReading([reportC], "consumption_shift_c_kwh", "shift_c_consumption_kwh")
     };
-
-    const daily = {
-      A: null,
-      B: null,
-      C: null,
-      total: 0,
-      hasConsumption: false
-    };
-
+    const daily = { A: null, B: null, C: null, total: 0, hasConsumption: false, estimated: false };
     for (const shift of ["A", "B", "C"]) {
       const reading = readings[shift];
-
       if (reading === null) continue;
-
-      // A primeira leitura estabelece a referência.
-      if (lastReading === null) {
-        lastReading = reading;
-        continue;
+      if (lastReading === null) { lastReading = reading; continue; }
+      const sourceReport = ({ A: reportA, B: reportB, C: reportC })[shift];
+      const reset = reading < lastReading;
+      let consumption = reading - lastReading;
+      if (reset) {
+        const saved = sourceReport?.meter_reset_estimated_kwh;
+        const savedEstimate = Number(saved);
+        const hasSaved = saved !== null && saved !== undefined && saved !== "" &&
+          Number.isFinite(savedEstimate) && savedEstimate >= 0;
+        const recent = recentValidDailyTotals.slice(-7);
+        const average = recent.length ? recent.reduce((sum, value) => sum + value, 0) / recent.length : 0;
+        consumption = hasSaved ? savedEstimate : average;
+        daily.estimated = true;
       }
-
-      // Uma leitura menor indica reinicialização/troca do medidor.
-      // Contabilizar a leitura atual como consumo do novo ciclo.
-      const meterWasReset = reading < lastReading;
-      const consumption = meterWasReset ? reading : reading - lastReading;
-
       daily[shift] = consumption;
       daily.total += consumption;
       daily.hasConsumption = true;
-
       lastReading = reading;
-
       if (date.slice(0, 7) === targetMonth) {
         monthlyTotal += consumption;
         monthlyHasConsumption = true;
       }
     }
-
     dailyResults[date] = daily;
+    if (daily.hasConsumption && !daily.estimated && Number.isFinite(daily.total) && daily.total >= 0) recentValidDailyTotals.push(daily.total);
   }
-
-  return {
-    dailyResults,
-    monthlyTotal,
-    monthlyHasConsumption
-  };
+  return { dailyResults, monthlyTotal, monthlyHasConsumption };
 }
 
 
@@ -4712,6 +4693,23 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                     </label>
                   ))}
                 </div>
+
+                {(form.meter_reset_detected || (
+                  num(form.consumption_shift_a_kwh) !== null &&
+                  getPreviousValidMeterReading(reports, form.report_date, form.work_shift) !== null &&
+                  num(form.consumption_shift_a_kwh) < getPreviousValidMeterReading(reports, form.report_date, form.work_shift)
+                )) && (
+                  <section className="panel" style={{ margin: "12px 0", padding: 14, borderColor: "#c99b45" }}>
+                    <h3>Reinicialização do contador detectada</h3>
+                    <p>Estimativa automática pela média dos últimos 7 dias válidos (ou dos dias disponíveis). A leitura atual passa a ser a nova referência para os próximos turnos.</p>
+                    <label>Consumo estimado do dia (kWh) — correção manual opcional
+                      <input type="number" min="0" step="any"
+                        value={form.meter_reset_estimated_kwh}
+                        onChange={e => setForm({ ...form, meter_reset_estimated_kwh: e.target.value })}
+                        placeholder="Média automática dos últimos 7 dias" />
+                    </label>
+                  </section>
+                )}
 
                 <button type="submit" disabled={savingReport}>{savingReport ? "Salvando relatório..." : t.save}</button>
 
