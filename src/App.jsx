@@ -2619,6 +2619,7 @@ function calculateMeterConsumption(allReports, targetMonth) {
     if (!grouped.has(report.report_date)) grouped.set(report.report_date, []);
     grouped.get(report.report_date).push(report);
   });
+
   const dates = [...grouped.keys()].sort();
   let lastReading = null;
   let activeMonth = null;
@@ -2626,6 +2627,7 @@ function calculateMeterConsumption(allReports, targetMonth) {
   let monthlyHasConsumption = false;
   const dailyResults = {};
   const recentValidDailyTotals = [];
+
   function getReading(rows, field, oldField) {
     for (const row of rows) {
       if (!row) continue;
@@ -2637,56 +2639,77 @@ function calculateMeterConsumption(allReports, targetMonth) {
     }
     return null;
   }
+
   for (const date of dates) {
     const reportMonth = date.slice(0, 7);
-    // Cada mês começa um novo ciclo: a primeira leitura é apenas a nova base.
     if (activeMonth !== reportMonth) {
       activeMonth = reportMonth;
       lastReading = null;
     }
+
     const dayReports = grouped.get(date);
     const reportA = dayReports.find(item => item.work_shift === "A");
     const reportB = dayReports.find(item => item.work_shift === "B");
     const reportC = dayReports.find(item => item.work_shift === "C");
+
     const readings = {
       A: getReading([reportA, reportC], "consumption_shift_a_kwh", "shift_a_consumption_kwh"),
       B: getReading([reportB, reportC], "consumption_shift_b_kwh", "shift_b_consumption_kwh"),
       C: getReading([reportC], "consumption_shift_c_kwh", "shift_c_consumption_kwh")
     };
+
     const daily = { A: null, B: null, C: null, total: 0, hasConsumption: false, estimated: false };
+
     for (const shift of ["A", "B", "C"]) {
       const reading = readings[shift];
       if (reading === null) continue;
-      if (lastReading === null) { lastReading = reading; continue; }
+
       const sourceReport = ({ A: reportA, B: reportB, C: reportC })[shift];
-      const reset = reading < lastReading || Boolean(sourceReport?.meter_reset_detected);
-      let consumption = reading - lastReading;
+      const explicitReset = Boolean(sourceReport?.meter_reset_detected);
+      const reset = explicitReset || (lastReading !== null && reading < lastReading);
+
+      // A leitura do RESET é somente a nova base: nenhum turno herda
+      // consumo do ciclo anterior. Todos começam visualmente em zero.
       if (reset) {
-        // Reinicialização física: descarta também os turnos anteriores do
-        // mesmo dia, pois pertencem ao ciclo antigo do contador.
-        consumption = 0;
-        daily.A = null;
-        daily.B = null;
-        daily.C = null;
+        daily.A = 0;
+        daily.B = 0;
+        daily.C = 0;
         daily.total = 0;
+        daily.hasConsumption = true;
         daily.estimated = false;
         if (date.slice(0, 7) === targetMonth) {
           monthlyTotal = 0;
           monthlyHasConsumption = true;
         }
+        lastReading = reading;
+        daily[shift] = 0;
+        continue;
       }
+
+      // Primeira leitura do período: é a base, não um consumo.
+      if (lastReading === null) {
+        lastReading = reading;
+        continue;
+      }
+
+      const consumption = Math.max(0, reading - lastReading);
       daily[shift] = consumption;
       daily.total += consumption;
       daily.hasConsumption = true;
       lastReading = reading;
+
       if (date.slice(0, 7) === targetMonth) {
         monthlyTotal += consumption;
         monthlyHasConsumption = true;
       }
     }
+
     dailyResults[date] = daily;
-    if (daily.hasConsumption && !daily.estimated && Number.isFinite(daily.total) && daily.total >= 0) recentValidDailyTotals.push(daily.total);
+    if (daily.hasConsumption && !daily.estimated && Number.isFinite(daily.total) && daily.total >= 0) {
+      recentValidDailyTotals.push(daily.total);
+    }
   }
+
   return { dailyResults, monthlyTotal, monthlyHasConsumption };
 }
 
