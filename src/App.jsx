@@ -2096,7 +2096,7 @@ if (online > TOTAL_MINERS) {
       currentMeterReading < previousMeterReading
     ) {
       setNotice(
-        `Leitura menor detectada: o sistema registrará o início de um novo ciclo do medidor. Consumo deste ciclo: ${currentMeterReading.toLocaleString("pt-BR")} kWh.`
+        `CONTADOR REINICIADO: a leitura de ${currentMeterReading.toLocaleString("pt-BR")} kWh foi definida como nova referência. O consumo deste ciclo começa em 0 kWh.`
       );
     }
 
@@ -2263,7 +2263,7 @@ if (completionError || monthlyError) {
     carriedForwardStoppedMeter
       ? `Informe guardado. Planta parada: leitura acumulada mantida em ${previousMeterReading.toLocaleString("pt-BR")} kWh e consumo adicional do turno igual a 0 kWh. Consumo mensal preservado.`
       : meterResetDetected
-        ? `Informe guardado. Reinicialização do medidor detectada: ${currentMeterReading.toLocaleString("pt-BR")} kWh foram contabilizados como consumo do novo ciclo, sem somar a leitura antiga.`
+        ? `Informe guardado. CONTADOR REINICIADO: ${currentMeterReading.toLocaleString("pt-BR")} kWh definido como nova referência. Consumo do novo ciclo iniciado em 0 kWh.`
         : "Informe guardado correctamente. Consumo mensual actualizado."
   );
 }
