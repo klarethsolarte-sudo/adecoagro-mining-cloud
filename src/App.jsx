@@ -2778,7 +2778,9 @@ function renderReport(r) {
     : "AGUARDANDO LEITURA";
 
   const dailyTotalMessage = dailyTotal !== null
-    ? "Soma das diferenças das leituras disponíveis."
+    ? (dailyConsumption.estimated
+        ? "Consumo estimado pela média dos últimos 7 dias devido à reinicialização do contador."
+        : "Soma das diferenças das leituras disponíveis.")
     : "Aguardando uma nova leitura para calcular o consumo.";
 
   const monthlyTotal = meterResult.monthlyTotal;
@@ -4695,9 +4697,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 </div>
 
                 {(form.meter_reset_detected || (
-                  num(form.consumption_shift_a_kwh) !== null &&
+                  num(form[({ A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" })[form.work_shift]]) !== null &&
                   getPreviousValidMeterReading(reports, form.report_date, form.work_shift) !== null &&
-                  num(form.consumption_shift_a_kwh) < getPreviousValidMeterReading(reports, form.report_date, form.work_shift)
+                  num(form[({ A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" })[form.work_shift]]) < getPreviousValidMeterReading(reports, form.report_date, form.work_shift)
                 )) && (
                   <section className="panel" style={{ margin: "12px 0", padding: 14, borderColor: "#c99b45" }}>
                     <h3>Reinicialização do contador detectada</h3>
