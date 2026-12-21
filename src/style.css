@@ -2323,3 +2323,423 @@ footer { color: #718078; padding: 20px 10px; }
   .metric-card strong { font-size: 20px; }
   .dashboard-heading { flex-direction: column; align-items: flex-start; }
 }
+
+
+/* ==========================================================
+   ADECOAGRO MINING CLOUD — MOBILE FIRST REFINEMENT
+   Camada responsiva final; não altera regras nem dados do app.
+========================================================== */
+@media (max-width: 750px) {
+  html, body, #root {
+    width: 100%;
+    min-width: 320px;
+    overflow-x: clip;
+  }
+
+  .app-layout,
+  .app-layout.authenticated,
+  .app-layout.unauthenticated {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100dvh;
+    padding: 10px 10px calc(22px + env(safe-area-inset-bottom));
+  }
+
+  /* Navegação compacta, sem ocupar metade da primeira tela */
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 1200;
+    width: 100%;
+    max-height: none;
+    margin: 0 0 12px;
+    padding: 9px 10px 10px;
+    border-radius: 0 0 14px 14px;
+    overflow: hidden;
+    box-shadow: 0 5px 18px rgba(10, 45, 30, .14);
+  }
+
+  .sidebar-user {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    min-height: 42px;
+    padding: 0 2px 8px;
+    margin: 0 0 8px;
+    border-bottom: 1px solid rgba(255,255,255,.14);
+  }
+
+  .sidebar .user-avatar {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    margin: 0;
+    font-size: 18px;
+  }
+
+  .sidebar-user strong {
+    display: block;
+    max-width: min(62vw, 320px);
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-user small {
+    display: block;
+    max-width: min(62vw, 320px);
+    overflow: hidden;
+    font-size: 10px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-menu {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 7px;
+    width: 100%;
+    padding: 1px 1px 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-menu button,
+  .sidebar-menu .menu-button,
+  .sidebar-menu .menu-active {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: max-content;
+    min-height: 39px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .app-layout > header {
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 10px 11px;
+    border-radius: 12px;
+  }
+
+  .app-layout > header .brand-area {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .app-layout > header .adeco-logo {
+    flex: 0 0 43px;
+    width: 43px;
+    height: 43px;
+    padding: 2px;
+  }
+
+  .app-layout > header .brand {
+    font-size: clamp(12px, 3.5vw, 16px);
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+
+  .app-layout > header .brand-area small {
+    margin-top: 3px;
+    font-size: 9px;
+    line-height: 1.2;
+  }
+
+  .app-layout > header .tools {
+    flex: 0 0 auto;
+    width: auto;
+  }
+
+  .app-layout > header .tools select {
+    width: auto;
+    min-width: 82px;
+    max-width: 105px;
+    height: 38px;
+    padding: 6px 7px;
+    font-size: 11px;
+  }
+
+  .panel {
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 14px;
+    border-radius: 13px;
+  }
+
+  .panel > h2 {
+    margin-bottom: 15px;
+    padding-bottom: 11px;
+    font-size: 19px;
+    line-height: 1.25;
+  }
+
+  .dashboard-section {
+    margin-bottom: 14px;
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .dashboard-heading {
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+
+  .dashboard-heading h3 {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .dashboard-heading span {
+    font-size: 10px;
+  }
+
+  .dashboard-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .metric-card {
+    min-height: 78px;
+    gap: 7px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .metric-card span {
+    font-size: 9px;
+    line-height: 1.3;
+    letter-spacing: .025em;
+  }
+
+  .metric-card strong {
+    font-size: clamp(17px, 5vw, 22px);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    margin-bottom: 16px;
+  }
+
+  .fields label,
+  .panel form > label {
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .fields input,
+  .fields select,
+  .fields textarea,
+  .panel input,
+  .panel select,
+  .panel textarea {
+    min-height: 47px;
+    padding: 12px;
+    font-size: 16px; /* evita zoom automático no iPhone */
+  }
+
+  .fields textarea,
+  .panel textarea {
+    min-height: 96px;
+  }
+
+  button {
+    min-height: 43px;
+    padding: 10px 12px;
+    font-size: 12px;
+    touch-action: manipulation;
+  }
+
+  .report {
+    margin: 11px 0;
+    padding: 12px;
+    border-radius: 11px;
+  }
+
+  .reporthead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+
+  .reporthead h3 {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .report-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .report-actions button,
+  .reporthead button {
+    min-width: 0;
+    min-height: 39px;
+    padding: 8px 6px;
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .report p {
+    margin: 7px 0;
+    padding: 9px 10px;
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
+  .history-filters {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    padding: 11px;
+  }
+
+  .history-filters label {
+    font-size: 12px;
+  }
+
+  .history-filters input,
+  .history-filters select {
+    min-height: 45px;
+    font-size: 16px;
+  }
+
+  .userrow {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 9px;
+    padding: 11px;
+    margin: 8px 0;
+  }
+
+  .userrow-main,
+  .userrow-actions {
+    min-width: 0;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .profile-card {
+    margin: 8px auto;
+    padding: 15px;
+  }
+
+  .notice {
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 11px;
+    font-size: 12px;
+  }
+
+  .qr-overlay {
+    align-items: flex-end;
+    padding: 8px;
+  }
+
+  .qr-modal {
+    width: 100%;
+    max-height: 88dvh;
+    padding: 16px;
+    border-radius: 16px 16px 10px 10px;
+  }
+
+  .saved-report-actions {
+    grid-template-columns: 1fr;
+  }
+
+  /* Grades largas e tabelas não podem alargar o ecrã inteiro */
+  .panel,
+  .report,
+  .dashboard-section,
+  .userrow,
+  .fields > *,
+  .panel > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .panel table,
+  .report table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 390px) {
+  .app-layout,
+  .app-layout.authenticated,
+  .app-layout.unauthenticated {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .sidebar {
+    padding-right: 7px;
+    padding-left: 7px;
+  }
+
+  .app-layout > header .adeco-logo {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+  }
+
+  .app-layout > header .brand {
+    font-size: 12px;
+  }
+
+  .app-layout > header .brand-area small {
+    font-size: 8px;
+  }
+
+  .panel {
+    padding: 11px;
+  }
+
+  .metric-card {
+    min-height: 72px;
+    padding: 8px;
+  }
+
+  .metric-card strong {
+    font-size: 17px;
+  }
+
+  .report-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-menu,
+  .metric-card,
+  button {
+    scroll-behavior: auto;
+    transition: none;
+  }
+}
