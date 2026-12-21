@@ -2631,17 +2631,17 @@ function calculateMeterConsumption(allReports, targetMonth) {
       if (reading === null) continue;
       if (lastReading === null) { lastReading = reading; continue; }
       const sourceReport = ({ A: reportA, B: reportB, C: reportC })[shift];
-      const reset = reading < lastReading;
+      const reset = reading < lastReading || Boolean(sourceReport?.meter_reset_detected);
       let consumption = reading - lastReading;
       if (reset) {
-        const saved = sourceReport?.meter_reset_estimated_kwh;
-        const savedEstimate = Number(saved);
-        const hasSaved = saved !== null && saved !== undefined && saved !== "" &&
-          Number.isFinite(savedEstimate) && savedEstimate >= 0;
-        // Reinicialização do contador: começar do zero, sem estimar nem
-        // transportar consumo do ciclo anterior.
+        // Reinicialização física: fecha o acumulado anterior do mês e inicia
+        // um novo ciclo a partir desta leitura, sem somar o ciclo encerrado.
         consumption = 0;
         daily.estimated = false;
+        if (date.slice(0, 7) === targetMonth) {
+          monthlyTotal = 0;
+          monthlyHasConsumption = true;
+        }
       }
       daily[shift] = consumption;
       daily.total += consumption;
