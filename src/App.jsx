@@ -2095,8 +2095,36 @@ if (online > TOTAL_MINERS) {
       previousMeterReading !== null &&
       currentMeterReading < previousMeterReading
     ) {
+      const suggestedResetReading = currentMeterReading;
+      const enteredResetReading = window.prompt(
+        "CONTADOR REINICIADO\n\nA leitura atual é menor que a leitura anterior. Informe ou corrija o novo valor de referência do contador (kWh).\n\nO consumo mensal será zerado e o novo ciclo começará a partir deste valor.",
+        String(suggestedResetReading)
+      );
+
+      // Cancelar o aviso cancela o salvamento para evitar registrar uma base incorreta.
+      if (enteredResetReading === null) {
+        setNotice("Salvamento cancelado. Confirme a nova leitura do contador para continuar.");
+        return;
+      }
+
+      const normalizedResetReading = enteredResetReading
+        .trim()
+        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
+        .replace(",", ".");
+      const confirmedResetReading = Number(normalizedResetReading);
+
+      if (
+        normalizedResetReading === "" ||
+        !Number.isFinite(confirmedResetReading) ||
+        confirmedResetReading < 0
+      ) {
+        setNotice("Leitura inválida. Informe um valor numérico igual ou maior que zero.");
+        return;
+      }
+
+      currentMeterReading = confirmedResetReading;
       setNotice(
-        `CONTADOR REINICIADO: a leitura de ${currentMeterReading.toLocaleString("pt-BR")} kWh foi definida como nova referência. O consumo deste ciclo começa em 0 kWh.`
+        `CONTADOR REINICIADO: nova referência confirmada em ${currentMeterReading.toLocaleString("pt-BR")} kWh. O consumo mensal deste novo ciclo começa em 0 kWh.`
       );
     }
 
