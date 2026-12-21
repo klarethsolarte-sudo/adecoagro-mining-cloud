@@ -2040,10 +2040,18 @@ if (online > TOTAL_MINERS) {
       form.report_date,
       form.work_shift
     );
+    const hasEarlierReportsThisMonth = reports.some(report =>
+      report.report_date < form.report_date &&
+      report.report_date.slice(0, 7) === form.report_date.slice(0, 7)
+    );
+    const hasReportsFromPreviousMonth = reports.some(report =>
+      report.report_date < form.report_date &&
+      report.report_date.slice(0, 7) !== form.report_date.slice(0, 7)
+    );
     const meterResetDetected =
       currentMeterReading !== null &&
-      previousMeterReading !== null &&
-      currentMeterReading < previousMeterReading;
+      ((!hasEarlierReportsThisMonth && hasReportsFromPreviousMonth) ||
+       (previousMeterReading !== null && currentMeterReading < previousMeterReading));
 
     const meterHistory = calculateMeterConsumption(
       reports.filter(report => report.report_date < form.report_date),
@@ -2061,10 +2069,8 @@ if (online > TOTAL_MINERS) {
     const manualResetEstimate = form.meter_reset_estimated_kwh === "" ||
       form.meter_reset_estimated_kwh === null || form.meter_reset_estimated_kwh === undefined
       ? null : Number(form.meter_reset_estimated_kwh);
-    const resetEstimateToSave = meterResetDetected
-      ? (manualResetEstimate !== null && Number.isFinite(manualResetEstimate) && manualResetEstimate >= 0
-          ? manualResetEstimate : automaticResetEstimate)
-      : null;
+    // O novo ciclo sempre começa em zero; não aplicar média estimada.
+    const resetEstimateToSave = null;
 
     // Planta totalmente parada: uma leitura digitada como zero significa
     // ausência de consumo, não uma reinicialização do medidor acumulado.
@@ -2587,6 +2593,7 @@ function calculateMeterConsumption(allReports, targetMonth) {
   });
   const dates = [...grouped.keys()].sort();
   let lastReading = null;
+  let activeMonth = null;
   let monthlyTotal = 0;
   let monthlyHasConsumption = false;
   const dailyResults = {};
@@ -2603,6 +2610,12 @@ function calculateMeterConsumption(allReports, targetMonth) {
     return null;
   }
   for (const date of dates) {
+    const reportMonth = date.slice(0, 7);
+    // Cada mês começa um novo ciclo: a primeira leitura é apenas a nova base.
+    if (activeMonth !== reportMonth) {
+      activeMonth = reportMonth;
+      lastReading = null;
+    }
     const dayReports = grouped.get(date);
     const reportA = dayReports.find(item => item.work_shift === "A");
     const reportB = dayReports.find(item => item.work_shift === "B");
@@ -2625,10 +2638,10 @@ function calculateMeterConsumption(allReports, targetMonth) {
         const savedEstimate = Number(saved);
         const hasSaved = saved !== null && saved !== undefined && saved !== "" &&
           Number.isFinite(savedEstimate) && savedEstimate >= 0;
-        const recent = recentValidDailyTotals.slice(-7);
-        const average = recent.length ? recent.reduce((sum, value) => sum + value, 0) / recent.length : 0;
-        consumption = hasSaved ? savedEstimate : average;
-        daily.estimated = true;
+        // Reinicialização do contador: começar do zero, sem estimar nem
+        // transportar consumo do ciclo anterior.
+        consumption = 0;
+        daily.estimated = false;
       }
       daily[shift] = consumption;
       daily.total += consumption;
@@ -2660,7 +2673,7 @@ function getPreviousValidMeterReading(allReports, targetDate, targetShift) {
       report.report_date < targetDate ||
       (report.report_date === targetDate && reportOrder < targetOrder);
 
-    if (!isBeforeTarget) return;
+    if (!isBeforeTarget || report.report_date.slice(0, 7) !== targetDate.slice(0, 7)) return;
 
     const fields = [
       ["A", "consumption_shift_a_kwh", "shift_a_consumption_kwh"],
