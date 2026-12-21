@@ -2662,10 +2662,12 @@ function calculateMeterConsumption(allReports, targetMonth) {
         const manualAdjustment = Number(sourceReport?.meter_reset_estimated_kwh || 0);
         const safeAdjustment = Number.isFinite(manualAdjustment) && manualAdjustment > 0
           ? manualAdjustment : 0;
-        daily.A = 0;
-        daily.B = 0;
-        daily.C = 0;
-        daily.total = safeAdjustment;
+        // Preservar os turnos já calculados antes do reset no mesmo dia.
+        daily.total =
+          (daily.A || 0) +
+          (daily.B || 0) +
+          (daily.C || 0) +
+          safeAdjustment;
         daily.hasConsumption = true;
         daily.estimated = false;
         if (date.slice(0, 7) === targetMonth) {
