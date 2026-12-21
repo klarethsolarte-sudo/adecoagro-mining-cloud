@@ -2036,6 +2036,10 @@ if (online > TOTAL_MINERS) {
       form.report_date,
       form.work_shift
     );
+    const meterResetDetected =
+      currentMeterReading !== null &&
+      previousMeterReading !== null &&
+      currentMeterReading < previousMeterReading;
 
     // Planta totalmente parada: uma leitura digitada como zero significa
     // ausência de consumo, não uma reinicialização do medidor acumulado.
@@ -2217,7 +2221,9 @@ if (completionError || monthlyError) {
   setNotice(
     carriedForwardStoppedMeter
       ? `Informe guardado. Planta parada: leitura acumulada mantida em ${previousMeterReading.toLocaleString("pt-BR")} kWh e consumo adicional do turno igual a 0 kWh. Consumo mensal preservado.`
-      : "Informe guardado correctamente. Consumo mensual actualizado."
+      : meterResetDetected
+        ? `Informe guardado. Reinicialização do medidor detectada: ${currentMeterReading.toLocaleString("pt-BR")} kWh foram contabilizados como consumo do novo ciclo, sem somar a leitura antiga.`
+        : "Informe guardado correctamente. Consumo mensual actualizado."
   );
 }
 
