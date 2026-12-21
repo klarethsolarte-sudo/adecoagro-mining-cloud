@@ -2790,11 +2790,11 @@ function renderReport(r) {
     ? "CONSUMO REGISTRADO DO DIA"
     : "AGUARDANDO LEITURA";
 
-  const dailyTotalMessage = dailyTotal !== null
-    ? (dailyConsumption.estimated
-        ? "Consumo estimado pela média dos últimos 7 dias devido à reinicialização do contador."
-        : "Soma das diferenças das leituras disponíveis.")
-    : "Aguardando uma nova leitura para calcular o consumo.";
+  const dailyTotalMessage = r.meter_reset_detected
+    ? "Contador reiniciado: nova leitura definida como referência do ciclo. Consumo iniciado em 0 kWh."
+    : dailyTotal !== null
+      ? "Soma das diferenças das leituras disponíveis."
+      : "Aguardando uma nova leitura para calcular o consumo.";
 
   const monthlyTotal = meterResult.monthlyTotal;
 
@@ -3128,6 +3128,24 @@ const colors = {
           </div>
         </div>
       </header>
+      {r.meter_reset_detected && (
+        <div style={{
+          marginTop: 12,
+          padding: "11px 14px",
+          border: "1px solid #c99b45",
+          borderLeft: "5px solid #b8872d",
+          borderRadius: 9,
+          background: "#fff8e8",
+          color: "#654719",
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          flexWrap: "wrap"
+        }}>
+          <strong style={{ fontSize: 12, letterSpacing: ".3px" }}>↻ CONTADOR REINICIADO</strong>
+          <span style={{ fontSize: 12 }}>Nova leitura de referência: {Number(r.meter_reset_base_reading ?? 0).toLocaleString("pt-BR")} kWh. Consumo deste novo ciclo iniciado em 0 kWh.</span>
+        </div>
+      )}
       {/* OPERADORES DO TURNO */}
       <section
         style={{
@@ -4714,15 +4732,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   getPreviousValidMeterReading(reports, form.report_date, form.work_shift) !== null &&
                   num(form[({ A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" })[form.work_shift]]) < getPreviousValidMeterReading(reports, form.report_date, form.work_shift)
                 )) && (
-                  <section className="panel" style={{ margin: "12px 0", padding: 14, borderColor: "#c99b45" }}>
-                    <h3>Reinicialização do contador detectada</h3>
-                    <p>Estimativa automática pela média dos últimos 7 dias válidos (ou dos dias disponíveis). A leitura atual passa a ser a nova referência para os próximos turnos.</p>
-                    <label>Consumo estimado do dia (kWh) — correção manual opcional
-                      <input type="number" min="0" step="any"
-                        value={form.meter_reset_estimated_kwh}
-                        onChange={e => setForm({ ...form, meter_reset_estimated_kwh: e.target.value })}
-                        placeholder="Média automática dos últimos 7 dias" />
-                    </label>
+                  <section className="panel" style={{ margin: "12px 0", padding: 14, borderColor: "#c99b45", background: "#fff8e8" }}>
+                    <h3>↻ Reinicialização do contador detectada</h3>
+                    <p>A leitura atual será a nova referência do medidor. O consumo deste novo ciclo começará em 0 kWh, sem estimativas ou soma do ciclo anterior.</p>
                   </section>
                 )}
 
