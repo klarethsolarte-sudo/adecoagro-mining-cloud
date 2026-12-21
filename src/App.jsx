@@ -2023,8 +2023,8 @@ if (online > TOTAL_MINERS) {
       return;
     }
 
-    // Impedir o registro de uma leitura acumulada inferior à última válida.
-    // Assim o operador pode corrigir um possível erro de digitação antes de salvar.
+    // Leituras inferiores são aceitas: indicam possível reinicialização/
+    // substituição do medidor e o cálculo passa a considerar o novo ciclo.
     const currentMeterField = {
       A: "consumption_shift_a_kwh",
       B: "consumption_shift_b_kwh",
@@ -2061,9 +2061,8 @@ if (online > TOTAL_MINERS) {
       currentMeterReading < previousMeterReading
     ) {
       setNotice(
-        `ATENÇÃO: a leitura do medidor (${currentMeterReading.toLocaleString("pt-BR") } kWh) está abaixo da última leitura válida (${previousMeterReading.toLocaleString("pt-BR")} kWh). Verifique e corrija o valor antes de salvar.`
+        `Leitura menor detectada: o sistema registrará o início de um novo ciclo do medidor. Consumo deste ciclo: ${currentMeterReading.toLocaleString("pt-BR")} kWh.`
       );
-      return;
     }
 
     const meterReadingsToSave = {
@@ -2632,10 +2631,10 @@ function calculateMeterConsumption(allReports, targetMonth) {
         continue;
       }
 
-      // Não contabilizar leituras inferiores à anterior.
-      if (reading < lastReading) continue;
-
-      const consumption = reading - lastReading;
+      // Uma leitura menor indica reinicialização/troca do medidor.
+      // Contabilizar a leitura atual como consumo do novo ciclo.
+      const meterWasReset = reading < lastReading;
+      const consumption = meterWasReset ? reading : reading - lastReading;
 
       daily[shift] = consumption;
       daily.total += consumption;
@@ -2710,9 +2709,9 @@ function getPreviousValidMeterReading(allReports, targetDate, targetShift) {
 
   let lastValid = null;
   for (const event of events) {
-    if (lastValid === null || event.value >= lastValid) {
-      lastValid = event.value;
-    }
+    // A última leitura cronológica é a referência, mesmo quando menor:
+    // uma queda indica reinicialização/troca do medidor.
+    lastValid = event.value;
   }
   return lastValid;
 }
