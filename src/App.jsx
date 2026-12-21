@@ -2043,10 +2043,14 @@ if (online > TOTAL_MINERS) {
     // Um novo mês não significa, por si só, que o medidor foi reiniciado.
     // O reset só é confirmado quando a leitura cai em relação à leitura anterior
     // do mesmo mês operacional.
-    let meterResetDetected =
+    // O operador também pode confirmar manualmente um reset mesmo quando
+    // a nova leitura é maior que a leitura anterior (contador substituído/
+    // reiniciado com outro valor de referência).
+    let meterResetDetected = Boolean(form.meter_reset_detected) || (
       currentMeterReading !== null &&
       previousMeterReading !== null &&
-      currentMeterReading < previousMeterReading;
+      currentMeterReading < previousMeterReading
+    );
 
     // O ajuste manual representa somente o consumo ocorrido antes do reset
     // que ainda não foi registrado em nenhum relatório.
@@ -4775,14 +4779,29 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   ))}
                 </div>
 
+                <label style={{ display: "flex", alignItems: "center", gap: 10, margin: "12px 0", padding: 12, border: "1px solid #c99b45", borderRadius: 10, background: "#fff8e8" }}>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(form.meter_reset_detected)}
+                    onChange={e => setForm({
+                      ...form,
+                      meter_reset_detected: e.target.checked
+                    })}
+                    style={{ width: 18, height: 18 }}
+                  />
+                  <span><strong>O contador foi reiniciado ou substituído</strong><br />
+                    <small>Marque para iniciar um novo ciclo usando a leitura informada como referência, mesmo que ela seja maior que a anterior.</small>
+                  </span>
+                </label>
+
                 {(form.meter_reset_detected || (
                   num(form[({ A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" })[form.work_shift]]) !== null &&
                   getPreviousValidMeterReading(reports, form.report_date, form.work_shift) !== null &&
                   num(form[({ A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" })[form.work_shift]]) < getPreviousValidMeterReading(reports, form.report_date, form.work_shift)
                 )) && (
                   <section className="panel" style={{ margin: "12px 0", padding: 14, borderColor: "#c99b45", background: "#fff8e8" }}>
-                    <h3>↻ Reinicialização do contador detectada</h3>
-                    <p>A leitura atual será a nova referência do medidor. O consumo deste novo ciclo começará em 0 kWh, sem estimativas ou soma do ciclo anterior.</p>
+                    <h3>↻ Reinicialização do contador</h3>
+                    <p>Ao salvar, informe a nova leitura de referência. Essa leitura será a base do novo ciclo; o consumo começa em 0 kWh e não reaproveita a leitura acumulada anterior. Informe ajuste manual somente se houver consumo anterior ainda não registrado.</p>
                   </section>
                 )}
 
