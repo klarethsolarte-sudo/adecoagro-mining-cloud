@@ -2662,9 +2662,13 @@ function calculateMeterConsumption(allReports, targetMonth) {
       const reset = reading < lastReading || Boolean(sourceReport?.meter_reset_detected);
       let consumption = reading - lastReading;
       if (reset) {
-        // Reinicialização física: fecha o acumulado anterior do mês e inicia
-        // um novo ciclo a partir desta leitura, sem somar o ciclo encerrado.
+        // Reinicialização física: descarta também os turnos anteriores do
+        // mesmo dia, pois pertencem ao ciclo antigo do contador.
         consumption = 0;
+        daily.A = null;
+        daily.B = null;
+        daily.C = null;
+        daily.total = 0;
         daily.estimated = false;
         if (date.slice(0, 7) === targetMonth) {
           monthlyTotal = 0;
