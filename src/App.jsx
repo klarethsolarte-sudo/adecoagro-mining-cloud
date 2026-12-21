@@ -2040,14 +2040,6 @@ if (online > TOTAL_MINERS) {
       form.report_date,
       form.work_shift
     );
-    const hasEarlierReportsThisMonth = reports.some(report =>
-      report.report_date < form.report_date &&
-      report.report_date.slice(0, 7) === form.report_date.slice(0, 7)
-    );
-    const hasReportsFromPreviousMonth = reports.some(report =>
-      report.report_date < form.report_date &&
-      report.report_date.slice(0, 7) !== form.report_date.slice(0, 7)
-    );
     // Um novo mês não significa, por si só, que o medidor foi reiniciado.
     // O reset só é confirmado quando a leitura cai em relação à leitura anterior
     // do mesmo mês operacional.
@@ -2056,19 +2048,6 @@ if (online > TOTAL_MINERS) {
       previousMeterReading !== null &&
       currentMeterReading < previousMeterReading;
 
-    const meterHistory = calculateMeterConsumption(
-      reports.filter(report => report.report_date < form.report_date),
-      form.report_date.slice(0, 7)
-    );
-    const recentDailyConsumption = Object.entries(meterHistory.dailyResults)
-      .filter(([date, day]) => date < form.report_date && day.hasConsumption &&
-        !day.estimated && Number.isFinite(day.total) && day.total >= 0)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .slice(-7)
-      .map(([, day]) => day.total);
-    const automaticResetEstimate = recentDailyConsumption.length
-      ? recentDailyConsumption.reduce((sum, value) => sum + value, 0) / recentDailyConsumption.length
-      : 0;
     // O ajuste manual representa somente o consumo ocorrido antes do reset
     // que ainda não foi registrado em nenhum relatório.
     let manualResetConsumption = null;
@@ -2093,7 +2072,7 @@ if (online > TOTAL_MINERS) {
 
     if (meterResetDetected) {
       const enteredResetReading = window.prompt(
-        "CONTADOR REINICIADO\\n\\nInforme a nova leitura de referência do medidor (kWh).",
+        "CONTADOR REINICIADO\n\nInforme a nova leitura de referência do medidor (kWh).",
         String(currentMeterReading)
       );
       if (enteredResetReading === null) {
@@ -2101,7 +2080,7 @@ if (online > TOTAL_MINERS) {
         return;
       }
       const normalizedResetReading = enteredResetReading.trim()
-        .replace(/\\.(?=\\d{3}(?:\\D|$))/g, "")
+        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
         .replace(",", ".");
       const confirmedResetReading = Number(normalizedResetReading);
       if (normalizedResetReading === "" || !Number.isFinite(confirmedResetReading) || confirmedResetReading < 0) {
@@ -2110,7 +2089,7 @@ if (online > TOTAL_MINERS) {
       }
 
       const enteredManualConsumption = window.prompt(
-        "AJUSTE MANUAL DO RESET\\n\\nInforme o consumo (kWh) ocorrido antes do reset que ainda NÃO foi contabilizado. Digite 0 se todo o consumo anterior já estiver registrado.",
+        "AJUSTE MANUAL DO RESET\n\nInforme o consumo (kWh) ocorrido antes do reset que ainda NÃO foi contabilizado. Digite 0 se todo o consumo anterior já estiver registrado.",
         "0"
       );
       if (enteredManualConsumption === null) {
@@ -2118,7 +2097,7 @@ if (online > TOTAL_MINERS) {
         return;
       }
       const normalizedManualConsumption = enteredManualConsumption.trim()
-        .replace(/\\.(?=\\d{3}(?:\\D|$))/g, "")
+        .replace(/\.(?=\d{3}(?:\D|$))/g, "")
         .replace(",", ".");
       const confirmedManualConsumption = Number(normalizedManualConsumption);
       if (normalizedManualConsumption === "" || !Number.isFinite(confirmedManualConsumption) || confirmedManualConsumption < 0) {
