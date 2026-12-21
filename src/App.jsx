@@ -2043,7 +2043,7 @@ if (online > TOTAL_MINERS) {
     // Um novo mês não significa, por si só, que o medidor foi reiniciado.
     // O reset só é confirmado quando a leitura cai em relação à leitura anterior
     // do mesmo mês operacional.
-    const meterResetDetected =
+    let meterResetDetected =
       currentMeterReading !== null &&
       previousMeterReading !== null &&
       currentMeterReading < previousMeterReading;
@@ -2066,8 +2066,15 @@ if (online > TOTAL_MINERS) {
       previousMeterReading > 0 &&
       plantStopped
     ) {
-      currentMeterReading = previousMeterReading;
-      carriedForwardStoppedMeter = true;
+      const confirmStoppedReset = window.confirm(
+        "A planta está parada e a leitura informada é 0 kWh.\\n\\nO medidor foi realmente reiniciado/substituído?\\n\\nOK = registrar reset e informar o consumo manual.\\nCancelar = manter a leitura anterior, sem consumo adicional."
+      );
+      if (confirmStoppedReset) {
+        meterResetDetected = true;
+      } else {
+        currentMeterReading = previousMeterReading;
+        carriedForwardStoppedMeter = true;
+      }
     }
 
     if (meterResetDetected) {
