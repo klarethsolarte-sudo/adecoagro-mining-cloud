@@ -689,9 +689,29 @@ footer {
   }
 
   .fields {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 15px;
   }
+
+  /* No celular: mineradoras online, offline e disponibilidade nesta ordem.
+     A ordem original do desktop permanece inalterada. */
+  .fields .field-order-0 { order: 1; }
+  .fields .field-order-1 { order: 2; }
+  .fields .field-order-2 { order: 3; }
+  .fields .field-order-3 { order: 6; }
+  .fields .field-order-4 { order: 4; }
+  .fields .field-order-5 { order: 5; }
+  .fields .field-order-6 { order: 7; }
+  .fields .field-order-7 { order: 8; }
+  .fields .field-order-8 { order: 9; }
+  .fields .field-order-9 { order: 10; }
+  .fields .field-order-10 { order: 11; }
+  .fields .field-order-11 { order: 12; }
+  .fields .field-order-12 { order: 13; }
+  .fields .field-order-13 { order: 14; }
+  .fields .field-order-14 { order: 15; }
+  .fields .field-order-15 { order: 16; }
 
   .fields label.wide {
     grid-column: auto;
