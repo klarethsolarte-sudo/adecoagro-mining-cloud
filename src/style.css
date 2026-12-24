@@ -712,6 +712,8 @@ footer {
   .fields .field-order-13 { order: 14; }
   .fields .field-order-14 { order: 15; }
   .fields .field-order-15 { order: 16; }
+  .fields .field-order-16 { order: 17; }
+  .fields .field-order-17 { order: 18; }
 
   .fields label.wide {
     grid-column: auto;
