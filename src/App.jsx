@@ -4592,11 +4592,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                     <label
                       key={k}
                       className={[
-                        "incidents",
-                        "maintenance",
-                        "next_shift_pending",
-                        "supervisor_guidance"
-                      ].includes(k) ? "wide" : ""}
+                        "field-order-" + fields.indexOf(k),
+                        ["incidents", "maintenance", "next_shift_pending", "supervisor_guidance"].includes(k) ? "wide" : ""
+                      ].filter(Boolean).join(" ")}
                     >
                       {label(k)}
 
