@@ -5401,7 +5401,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
             />
 
             <p>
-              Escanea el código QR para consultar la imagen del informe.
+              Escanea el código QR para abrir este informe guardado en ADECOAGRO. Es posible que debas iniciar sesión para verlo.
             </p>
 
             <button
