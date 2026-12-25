@@ -3823,47 +3823,34 @@ async function captureReportJpg(r) {
 
 async function generateQR(r) {
   try {
+    if (!r?.id) {
+      throw new Error("No se pudo identificar el informe guardado.");
+    }
+
     setQrReport(r);
     setQrImage("");
     setPublicReportUrl("");
 
-    // Utilizar la captura maestra del informe
-    const { dataUrl } = await captureReportJpg(r);
+    // El QR abre el informe guardado dentro de ADECOAGRO.
+    // No depende de subir otra copia JPG al Storage ni de permisos del bucket.
+    const reportUrl = new URL("/", window.location.origin);
+    reportUrl.searchParams.set("report", String(r.id));
 
-    const jpgBlob = await (await fetch(dataUrl)).blob();
-    const objectPath = `${r.id}/${Date.now()}.jpg`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("public-report-images")
-      .upload(objectPath, jpgBlob, {
-        contentType: "image/jpeg",
-        cacheControl: "31536000",
-        upsert: false
-      });
-
-    if (uploadError) throw uploadError;
-
-    const { data: publicData } = supabase.storage
-      .from("public-report-images")
-      .getPublicUrl(objectPath);
-
-    if (!publicData?.publicUrl) {
-      throw new Error("No se pudo obtener el enlace público de la imagen.");
-    }
-
-    setPublicReportUrl(publicData.publicUrl);
-
-    const image = await QRCode.toDataURL(publicData.publicUrl, {
-      width: 360,
-      margin: 2,
-      errorCorrectionLevel: "H"
+    const image = await QRCode.toDataURL(reportUrl.toString(), {
+      width: 420,
+      margin: 3,
+      errorCorrectionLevel: "H",
+      type: "image/png"
     });
 
+    setPublicReportUrl(reportUrl.toString());
     setQrImage(image);
   } catch (error) {
     console.error("Error al generar el QR:", error);
     setQrReport(null);
-    setNotice(`${t.qrError} ${error.message}`);
+    setQrImage("");
+    setPublicReportUrl("");
+    setNotice(`${t.qrError} ${error?.message || "Error desconocido"}`);
   }
 }
 
