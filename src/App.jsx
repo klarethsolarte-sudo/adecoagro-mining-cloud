@@ -4053,7 +4053,34 @@ async function exportJpg(r) {
 }
 
   function operatorStatusLabel(status) {
-    return ({ operacion: "En operación", folga: "Folga / descanso", ferias: "Férias / vacaciones", banco_horas: "Banco de horas", atestado: "Atestado médico", falta: "Falta / ausencia" })[status] || status || "En operación";
+    const labels = {
+      "pt-BR": {
+        operacion: "Em operação",
+        folga: "Folga / descanso",
+        ferias: "Férias",
+        banco_horas: "Banco de horas",
+        atestado: "Atestado médico",
+        falta: "Falta"
+      },
+      "es-419": {
+        operacion: "En operación",
+        folga: "Descanso",
+        ferias: "Vacaciones",
+        banco_horas: "Banco de horas",
+        atestado: "Certificado médico",
+        falta: "Ausencia"
+      },
+      "en-US": {
+        operacion: "Operating",
+        folga: "Day off / Rest",
+        ferias: "Vacation",
+        banco_horas: "Time off in lieu",
+        atestado: "Medical leave",
+        falta: "Absence"
+      }
+    };
+    const languageLabels = labels[lang] || labels["pt-BR"];
+    return languageLabels[status] || status || languageLabels.operacion;
   }
 
   function label(k) {
