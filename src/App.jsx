@@ -2924,12 +2924,12 @@ const colors = {
             ? "linear-gradient(100deg,#06472d,#08703f)"
             : colors.green,
           color: "#fff",
-          padding: "11px 14px",
+          padding: "8px 11px",
           fontWeight: 800,
-          fontSize: 13,
+          fontSize: 12,
           display: "flex",
           alignItems: "center",
-          gap: 9,
+          gap: 7,
           borderBottom: christmasMode
             ? `2px solid ${colors.gold}`
             : "none"
@@ -2939,7 +2939,7 @@ const colors = {
         {title}
       </div>
 
-      <div style={{ padding: 13 }}>
+      <div style={{ padding: 9 }}>
         {content}
       </div>
     </section>
@@ -2950,7 +2950,7 @@ const colors = {
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 11,
-        padding: "12px 7px",
+        padding: "8px 6px",
         textAlign: "center",
         background: christmasMode
           ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
@@ -2961,7 +2961,7 @@ const colors = {
           : "0 2px 5px rgba(0,0,0,.035)"
       }}
     >
-      <div style={{ fontSize: 22, marginBottom: 5 }}>
+      <div style={{ fontSize: 16, marginBottom: 3 }}>
         {icon}
       </div>
 
@@ -2970,7 +2970,7 @@ const colors = {
           fontSize: 10,
           fontWeight: 800,
           lineHeight: 1.3,
-          minHeight: 27,
+          minHeight: 22,
           color: colors.muted,
           textTransform: "uppercase",
           letterSpacing: ".2px"
@@ -2982,10 +2982,10 @@ const colors = {
       <div
         style={{
           color,
-          fontSize: "clamp(17px,2.8vw,24px)",
+          fontSize: "clamp(16px,2.4vw,21px)",
           fontWeight: 900,
           overflowWrap: "anywhere",
-          marginTop: 5
+          marginTop: 3
         }}
       >
         {value ?? "-"}
@@ -3054,7 +3054,7 @@ const colors = {
           : "#fff",
         color: colors.text,
         border: christmasMode
-          ? `5px double ${colors.gold}`
+          ? `3px double ${colors.gold}`
           : "1px solid #d5e1d8",
         borderRadius: 14,
         boxShadow: "0 5px 20px rgba(0,0,0,.07)"
@@ -3068,24 +3068,24 @@ const colors = {
             justifyContent: "center",
             gap: 8,
             flexWrap: "wrap",
-            minHeight: 34,
-            margin: "-2px 0 10px",
-            padding: "5px 8px",
-            borderRadius: 8,
+            minHeight: 24,
+            margin: "-2px 0 6px",
+            padding: "3px 6px",
+            borderRadius: 7,
             color: "#9b3038",
             background: "linear-gradient(90deg,rgba(255,255,255,0),#f8f0dc 18%,#fffaf0 50%,#f8f0dc 82%,rgba(255,255,255,0))",
             borderTop: "1px solid #d7bd7d",
             borderBottom: "1px solid #d7bd7d",
-            fontSize: "clamp(16px,2.7vw,23px)",
-            letterSpacing: 2,
-            lineHeight: 1.2
+            fontSize: "clamp(12px,1.8vw,15px)",
+            letterSpacing: 1,
+            lineHeight: 1.1
           }}
         >
-          <span>🎄</span><span>✨</span><span>🎀</span>
-          <strong style={{ fontSize: 11, letterSpacing: 1.2, color: "#155637" }}>
+          <span style={{ fontSize: 13 }}>🎄 ✨ 🎀</span>
+          <strong style={{ fontSize: 10, letterSpacing: .7, color: "#155637" }}>
             BOAS FESTAS · ADECOAGRO MINING CLOUD
           </strong>
-          <span>🎀</span><span>✨</span><span>🎄</span>
+          <span style={{ fontSize: 13 }}>🎀 ✨ 🎄</span>
         </div>
       )}
 
@@ -3095,8 +3095,8 @@ const colors = {
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
           alignItems: "center",
-          gap: 14,
-          padding: "12px 4px 16px",
+          gap: 10,
+          padding: "8px 4px 10px",
           borderBottom: `3px solid ${colors.gold}`,
           background: christmasMode
             ? "linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)"
@@ -3117,10 +3117,10 @@ const colors = {
             alt="ADECOAGRO"
             crossOrigin="anonymous"
             style={{
-              width: 104,
-              height: 78,
+              width: 82,
+              height: 60,
               objectFit: "contain",
-              flex: "0 0 104px"
+              flex: "0 0 82px"
             }}
           />
           <div style={{ minWidth: 0 }}>
@@ -3162,14 +3162,14 @@ const colors = {
             boxSizing: "border-box",
             background: "linear-gradient(110deg,#06472d,#08703f)",
             color: "#fff",
-            borderRadius: 10,
-            padding: "13px 16px",
+            borderRadius: 9,
+            padding: "9px 11px",
             borderBottom: `3px solid ${colors.gold}`,
             boxShadow: "0 3px 9px rgba(0,55,30,.12)"
           }}
         >
           <div style={{
-            fontSize: "clamp(14px,1.8vw,19px)",
+            fontSize: "clamp(13px,1.6vw,17px)",
             fontWeight: 900,
             lineHeight: 1.2,
             overflowWrap: "anywhere"
@@ -3236,9 +3236,9 @@ const colors = {
       {/* OPERADORES DO TURNO */}
       <section
         style={{
-          marginTop: 14,
-          marginBottom: 14,
-          padding: 13,
+          marginTop: 10,
+          marginBottom: 10,
+          padding: 9,
           border: `1px solid ${colors.border}`,
           borderRadius: 11,
           background: colors.lightGreen,
@@ -3272,7 +3272,7 @@ const colors = {
 
       {/* INDICADORES OPERACIONAIS */}
 
-      <div style={{ marginTop: 17 }}>
+      <div style={{ marginTop: 12 }}>
         <div
           style={{
             color: colors.green,
@@ -3289,7 +3289,7 @@ const colors = {
           style={{
             display: "grid",
           gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,125px),1fr))",
-            gap: 8
+            gap: 6
           }}
         >
           {metric(
@@ -3335,8 +3335,8 @@ const colors = {
         style={{
           display: "grid",
         gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
-          gap: 12,
-          marginTop: 15
+          gap: 9,
+          marginTop: 11
         }}
       >
         {panel(
@@ -3670,7 +3670,7 @@ const colors = {
           <>
             <div
               style={{
-                fontSize: 27,
+                fontSize: 19,
                 fontStyle: "italic",
                 fontFamily: "Georgia,serif",
                 color: colors.green
@@ -3681,10 +3681,10 @@ const colors = {
 
             <div
               style={{
-                fontSize: 11,
+                fontSize: 10,
                 fontStyle: "italic",
                 fontWeight: 600,
-                margin: "5px 0 10px",
+                margin: "3px 0 6px",
                 color: colors.text
               }}
             >
@@ -3702,9 +3702,9 @@ const colors = {
         <div
           style={{
             textAlign: "center",
-            fontSize: 19,
-            marginTop: 9,
-            letterSpacing: 3
+            fontSize: 13,
+            marginTop: 5,
+            letterSpacing: 2
           }}
         >
           🎄 ✨ 🎁 ✨ 🎄
