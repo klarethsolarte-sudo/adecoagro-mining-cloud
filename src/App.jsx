@@ -3093,7 +3093,7 @@ const colors = {
       <header
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
+          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
           alignItems: "center",
           gap: 14,
           padding: "12px 4px 16px",
@@ -3117,10 +3117,10 @@ const colors = {
             alt="ADECOAGRO"
             crossOrigin="anonymous"
             style={{
-              width: 104,
-              height: 78,
+              width: "clamp(64px, 12vw, 104px)",
+              height: "clamp(58px, 10vw, 78px)",
               objectFit: "contain",
-              flex: "0 0 104px"
+              flex: "0 0 clamp(64px, 12vw, 104px)"
             }}
           />
           <div style={{ minWidth: 0 }}>
@@ -3194,9 +3194,10 @@ const colors = {
             border: `1px solid ${colors.border}`,
             borderRadius: 10,
             padding: "10px 12px",
-            minWidth: 142,
+            minWidth: 0,
+            width: "100%",
             color: colors.text,
-            justifySelf: "end"
+            justifySelf: "stretch"
           }}
         >
           <div style={{ fontSize: 10, fontWeight: 800 }}>
@@ -3206,11 +3207,11 @@ const colors = {
             display: "block",
             fontSize: 16,
             lineHeight: 1.25,
-            whiteSpace: "nowrap"
+            overflowWrap: "anywhere"
           }}>
             {r.report_date || "-"}
           </strong>
-          <div style={{ marginTop: 5, fontSize: 11, whiteSpace: "nowrap" }}>
+          <div style={{ marginTop: 5, fontSize: 11, whiteSpace: "normal", overflowWrap: "anywhere" }}>
             🌙 {t.shift}: <strong>{r.work_shift || "-"}</strong>
           </div>
         </div>
@@ -4256,7 +4257,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
       </header>
 
 {sharedId ? (
-  <section className="panel public-report-view" style={{ width: "100%", maxWidth: 1100, margin: "24px auto" }}>
+  <section className="panel public-report-view" style={{ width: "100%", maxWidth: 900, boxSizing: "border-box", margin: "12px auto", padding: "clamp(8px, 2vw, 18px)", overflow: "hidden" }}>
     {publicReportLoading ? (
       <p>Carregando relatório...</p>
     ) : publicReport ? (
