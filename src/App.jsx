@@ -3782,10 +3782,30 @@ async function captureReportJpg(r, options = {}) {
   // Mantener la anchura solicitada y calcular la altura según el contenido.
   // Así el informe ocupa todo el ancho sin dejar márgenes laterales ni deformarse.
   const targetWidth = isMobileOutput ? 1080 : 1920;
-  const captureWidth = isMobileOutput ? 540 : 1100;
-  const compactCapture = isMobileOutput;
+  const captureWidth = isMobileOutput ? 700 : 1100;
+  const compactCapture = false;
   const metricsGrid = node.querySelector(".report-metrics-grid");
   const originalMetricsGridStyle = metricsGrid?.getAttribute("style") ?? null;
+  const exportLayoutStyle = document.createElement("style");
+  exportLayoutStyle.textContent = `
+    .operational-report.export-wide-layout header {
+      grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(110px,.7fr) !important;
+    }
+    .operational-report.export-wide-layout .report-metrics-grid {
+      grid-template-columns:repeat(5,minmax(0,1fr)) !important;
+    }
+    .operational-report.export-wide-layout .report-panels-grid {
+      grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+      gap:8px !important;
+    }
+    .operational-report.export-wide-layout .container-summary-grid {
+      grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+      gap:8px !important;
+    }
+  `;
+  const originalReportClass = reportContent?.className ?? "";
+  if (reportContent) reportContent.classList.add("export-wide-layout");
+  node.appendChild(exportLayoutStyle);
 
   try {
     Object.assign(node.style, {
@@ -3888,6 +3908,8 @@ async function captureReportJpg(r, options = {}) {
       if (originalMetricsGridStyle === null) metricsGrid.removeAttribute("style");
       else metricsGrid.setAttribute("style", originalMetricsGridStyle);
     }
+    exportLayoutStyle.remove();
+    if (reportContent) reportContent.className = originalReportClass;
   }
 }
 
