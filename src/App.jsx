@@ -3041,6 +3041,7 @@ const colors = {
     <div
       id={`report-${r.id}`}
       key={r.id}
+      className="operational-report"
       style={{
         ...reportStyles.container,
         ...(christmasMode ? reportStyles.christmasContainer : {}),
@@ -3288,6 +3289,7 @@ const colors = {
         </div>
 
         <div
+          className="report-metrics-grid"
           style={{
             display: "grid",
           gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
@@ -3335,6 +3337,7 @@ const colors = {
       {/* CONTAINER, ENERGIA E GERADORES */}
 
       <div
+        className="report-panels-grid"
         style={{
           display: "grid",
         gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
@@ -3346,6 +3349,7 @@ const colors = {
           "Mineradoras Container",
           <div>
             <div
+              className="container-summary-grid"
               style={{
                 display: "grid",
                 gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)",
