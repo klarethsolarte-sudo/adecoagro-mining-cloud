@@ -3847,6 +3847,52 @@ async function captureReportJpg(r, options = {}) {
   }
 }
 
+
+async function fitReportImageToScreen(dataUrl) {
+  // Versão compacta do JPG: a página inteira cabe na área visível do celular,
+  // sem cortar nem deformar o conteúdo. O PDF continua paginado e legível.
+  const image = new Image();
+  image.src = dataUrl;
+  await new Promise((resolve, reject) => {
+    image.onload = resolve;
+    image.onerror = () => reject(new Error("No se pudo ajustar la imagen."));
+  });
+
+  const screenWidth = Math.max(
+    320,
+    Math.floor(window.visualViewport?.width || window.innerWidth || 390)
+  );
+  const screenHeight = Math.max(
+    560,
+    Math.floor(window.visualViewport?.height || window.innerHeight || 800)
+  );
+  const scaleFactor = 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = screenWidth * scaleFactor;
+  canvas.height = screenHeight * scaleFactor;
+
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("No se pudo preparar el JPG.");
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  const scale = Math.min(
+    canvas.width / image.naturalWidth,
+    canvas.height / image.naturalHeight
+  );
+  const drawWidth = image.naturalWidth * scale;
+  const drawHeight = image.naturalHeight * scale;
+  context.drawImage(
+    image,
+    (canvas.width - drawWidth) / 2,
+    (canvas.height - drawHeight) / 2,
+    drawWidth,
+    drawHeight
+  );
+
+  return canvas.toDataURL("image/jpeg", 0.94);
+}
+
 async function generateQR(r) {
   try {
     if (!r?.id) {
@@ -3888,7 +3934,7 @@ async function shareQRJpg(r) {
 
   try {
     // Utilizar la captura maestra del informe
-    const { dataUrl } = await captureReportJpg(r);
+    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = await fitReportImageToScreen(originalDataUrl);
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -4030,7 +4076,7 @@ async function exportJpg(r) {
     }
 
     // Captura maestra compartida por JPG, PDF y QR
-    const { dataUrl } = await captureReportJpg(r);
+    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = await fitReportImageToScreen(originalDataUrl);
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
