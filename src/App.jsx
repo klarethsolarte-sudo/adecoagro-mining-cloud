@@ -3722,19 +3722,15 @@ const colors = {
 }
 
 
-async function captureReportJpg(r) {
+async function captureReportJpg(r, options = {}) {
   if (!r?.id) {
     throw new Error("No se identificó el informe.");
   }
 
-  // Esperar a que React termine de dibujar el informe.
   await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
-    )
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
   );
 
-  // Priorizar el informe preparado para exportación.
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
@@ -3743,34 +3739,32 @@ async function captureReportJpg(r) {
     throw new Error("No se encontró el informe para capturar.");
   }
 
-  // Esperar a que carguen las fuentes.
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
+  if (document.fonts?.ready) await document.fonts.ready;
 
-  // Esperar a que carguen las imágenes.
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
-      img.decode
-        ? img.decode().catch(() => {})
-        : Promise.resolve()
+      img.decode ? img.decode().catch(() => {}) : Promise.resolve()
     )
   );
 
   await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
-    )
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
   );
 
-  // Guardar los estilos originales.
   const originalStyle = node.getAttribute("style");
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // Ancho maestro uniforme: el archivo exportado conserva la misma
-  // composición en teléfonos y computadoras; el visor lo adapta a pantalla.
-  const captureWidth = 850;
+  // JPG para móvil: usar el ancho real disponible, en vez de forzar 850 px.
+  // PDF conserva su ancho maestro para mantener buena calidad de impresión.
+  const fitDevice = options.fitDevice !== false;
+  const viewportWidth = Math.max(
+    320,
+    Math.floor((window.visualViewport?.width || window.innerWidth || 390) - 20)
+  );
+  const captureWidth = fitDevice
+    ? Math.min(850, viewportWidth)
+    : 850;
 
   try {
     Object.assign(node.style, {
@@ -3792,8 +3786,6 @@ async function captureReportJpg(r) {
       zIndex: "-1"
     });
 
-    // Sobrescrever também o limite máximo do relatório interno (850px),
-    // para que ele acompanhe a largura calculada para o dispositivo.
     if (reportContent) {
       Object.assign(reportContent.style, {
         display: "block",
@@ -3807,39 +3799,31 @@ async function captureReportJpg(r) {
     }
 
     await new Promise(resolve =>
-      requestAnimationFrame(() =>
-        requestAnimationFrame(resolve)
-      )
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
 
-    // Medir el documento completo.
-    const width = Math.ceil(
-      Math.max(
-        node.scrollWidth,
-        node.getBoundingClientRect().width
-      )
-    );
-
-    const height = Math.ceil(
-      Math.max(
-        node.scrollHeight,
-        node.getBoundingClientRect().height
-      )
-    );
+    const width = Math.ceil(Math.max(
+      node.scrollWidth,
+      node.getBoundingClientRect().width
+    ));
+    const height = Math.ceil(Math.max(
+      node.scrollHeight,
+      node.getBoundingClientRect().height
+    ));
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    // Generar la imagen JPG completa.
+    const pixelRatio = fitDevice ? 2 : 2;
     const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
       height,
-      canvasWidth: width * 2,
-      canvasHeight: height * 2,
-      pixelRatio: 2,
+      canvasWidth: width * pixelRatio,
+      canvasHeight: height * pixelRatio,
+      pixelRatio,
       cacheBust: true,
       style: {
         position: "relative",
@@ -3851,26 +3835,14 @@ async function captureReportJpg(r) {
       }
     });
 
-    return {
-      dataUrl,
-      width,
-      height
-    };
-
+    return { dataUrl, width, height };
   } finally {
-    // Restaurar os estilos originais para não alterar a visualização normal.
-    if (originalStyle === null) {
-      node.removeAttribute("style");
-    } else {
-      node.setAttribute("style", originalStyle);
-    }
+    if (originalStyle === null) node.removeAttribute("style");
+    else node.setAttribute("style", originalStyle);
 
     if (reportContent) {
-      if (originalReportStyle === null) {
-        reportContent.removeAttribute("style");
-      } else {
-        reportContent.setAttribute("style", originalReportStyle);
-      }
+      if (originalReportStyle === null) reportContent.removeAttribute("style");
+      else reportContent.setAttribute("style", originalReportStyle);
     }
   }
 }
@@ -3990,7 +3962,7 @@ async function exportPdf(r) {
     }
 
     // Obtener exactamente la misma imagen utilizada por JPG y QR
-    const { dataUrl, width, height } = await captureReportJpg(r);
+    const { dataUrl, width, height } = await captureReportJpg(r, { fitDevice: false });
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
