@@ -3855,8 +3855,8 @@ async function fitReportImageToScreen(dataUrl) {
     Math.floor(window.visualViewport?.width || window.innerWidth || 390)
   );
   const screenHeight = Math.max(
-    560,
-    Math.floor(window.visualViewport?.height || window.innerHeight || 800)
+    240,
+    Math.floor(window.visualViewport?.height || window.innerHeight || 600)
   );
   const scaleFactor = 2;
   const canvas = document.createElement("canvas");
@@ -3927,7 +3927,7 @@ async function shareQRJpg(r) {
   try {
     // Utilizar la captura maestra del informe
     const { dataUrl: originalDataUrl } = await captureReportJpg(r);
-    const dataUrl = originalDataUrl;
+    const dataUrl = await fitReportImageToScreen(originalDataUrl);
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -4070,7 +4070,7 @@ async function exportJpg(r) {
 
     // Captura maestra compartida por JPG, PDF y QR
     const { dataUrl: originalDataUrl } = await captureReportJpg(r);
-    const dataUrl = originalDataUrl;
+    const dataUrl = await fitReportImageToScreen(originalDataUrl);
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
