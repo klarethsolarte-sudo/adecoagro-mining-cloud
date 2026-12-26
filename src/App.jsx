@@ -2949,29 +2949,29 @@ const colors = {
     <div
       style={{
         border: `1px solid ${colors.border}`,
-        borderRadius: 11,
-        padding: "12px 7px",
+        borderRadius: 8,
+        padding: "7px 5px",
         textAlign: "center",
         background: christmasMode
           ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
           : "#fbfdfb",
         minWidth: 0,
-        gridColumn: wide ? "1 / -1" : "auto",
+        gridColumn: "auto",
         boxShadow: christmasMode
           ? "inset 0 3px 0 rgba(181,138,50,.30),0 2px 6px rgba(0,0,0,.05)"
           : "0 2px 5px rgba(0,0,0,.035)"
       }}
     >
-      <div style={{ fontSize: 25, marginBottom: 7 }}>
+      <div style={{ fontSize: 18, lineHeight: 1, marginBottom: 4 }}>
         {icon}
       </div>
 
       <div
         style={{
-          fontSize: 11,
+          fontSize: 9,
           fontWeight: 900,
-          lineHeight: 1.35,
-          minHeight: 30,
+          lineHeight: 1.2,
+          minHeight: 25,
           color: colors.muted,
           textTransform: "uppercase",
           letterSpacing: ".2px"
@@ -2983,10 +2983,10 @@ const colors = {
       <div
         style={{
           color,
-          fontSize: "clamp(19px,3vw,26px)",
+          fontSize: "clamp(14px,1.8vw,18px)",
           fontWeight: 900,
           overflowWrap: "anywhere",
-          marginTop: 5
+          marginTop: 3
         }}
       >
         {value ?? "-"}
@@ -3293,7 +3293,7 @@ const colors = {
           style={{
             display: "grid",
           gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-            gap: 8
+            gap: 5
           }}
         >
           {metric(
@@ -3328,8 +3328,7 @@ const colors = {
             t.monthLabel,
             kwh,
             "▦",
-            "#075f50",
-            true
+            "#075f50"
           )}
         </div>
       </div>
