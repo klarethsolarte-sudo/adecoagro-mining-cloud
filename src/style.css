@@ -3297,3 +3297,29 @@ html, body, #root {
   .public-report-view { padding: 4px !important; margin: 4px auto !important; }
   .operational-report { padding: 8px !important; border-radius: 8px !important; }
 }
+
+
+/* AJUSTE TIPOGRÁFICO — TÍTULOS DO RELATÓRIO MAIS COMPACTOS */
+.operational-report h1,
+.operational-report h2,
+.operational-report h3,
+.operational-report h4,
+.operational-report h5 {
+  margin-top: 0 !important;
+  margin-bottom: 7px !important;
+  line-height: 1.2 !important;
+  overflow-wrap: anywhere !important;
+}
+.operational-report h1 { font-size: clamp(17px, 2vw, 21px) !important; }
+.operational-report h2 { font-size: clamp(15px, 1.7vw, 18px) !important; }
+.operational-report h3 { font-size: clamp(13px, 1.35vw, 15px) !important; }
+.operational-report h4,
+.operational-report h5 { font-size: clamp(11px, 1.1vw, 13px) !important; }
+
+@media (max-width: 600px) {
+  .operational-report h1 { font-size: 16px !important; }
+  .operational-report h2 { font-size: 14px !important; }
+  .operational-report h3 { font-size: 12px !important; }
+  .operational-report h4,
+  .operational-report h5 { font-size: 11px !important; }
+}
