@@ -3323,3 +3323,54 @@ html, body, #root {
   .operational-report h4,
   .operational-report h5 { font-size: 11px !important; }
 }
+
+
+/* RELATÓRIO OPERACIONAL — QUADROS MAIS COMPACTOS */
+.operational-report .report-metrics-grid,
+.operational-report .report-panels-grid,
+.operational-report .container-summary-grid {
+  gap: clamp(5px, .8vw, 9px) !important;
+}
+.operational-report .report-metrics-grid > *,
+.operational-report .report-panels-grid > *,
+.operational-report .container-summary-grid > * {
+  min-width: 0 !important;
+  padding: clamp(7px, .9vw, 11px) !important;
+  border-radius: 8px !important;
+}
+.operational-report section {
+  margin-bottom: 8px !important;
+  border-radius: 9px !important;
+}
+.operational-report section > div:nth-child(2) {
+  padding: clamp(8px, 1vw, 12px) !important;
+}
+.operational-report section p {
+  margin: 4px 0 !important;
+  padding: 6px 8px !important;
+  line-height: 1.3 !important;
+}
+.operational-report .report-metrics-grid strong,
+.operational-report .report-metrics-grid b {
+  line-height: 1.15 !important;
+}
+@media (max-width: 600px) {
+  .operational-report .report-metrics-grid,
+  .operational-report .report-panels-grid,
+  .operational-report .container-summary-grid {
+    gap: 6px !important;
+  }
+  .operational-report .report-metrics-grid > *,
+  .operational-report .report-panels-grid > *,
+  .operational-report .container-summary-grid > * {
+    padding: 7px !important;
+    border-radius: 7px !important;
+  }
+  .operational-report section > div:nth-child(2) {
+    padding: 8px !important;
+  }
+  .operational-report section p {
+    padding: 5px 6px !important;
+    font-size: 10.5px !important;
+  }
+}
