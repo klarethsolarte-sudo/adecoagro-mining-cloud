@@ -3779,9 +3779,10 @@ async function captureReportJpg(r, options = {}) {
   const viewportWidth = Math.floor(window.visualViewport?.width || window.innerWidth || 390);
   const outputMode = options.orientation || (viewportWidth <= 650 ? "mobile" : "desktop");
   const isMobileOutput = outputMode === "mobile";
+  // Mantener la anchura solicitada y calcular la altura según el contenido.
+  // Así el informe ocupa todo el ancho sin dejar márgenes laterales ni deformarse.
   const targetWidth = isMobileOutput ? 1080 : 1920;
-  const targetHeight = isMobileOutput ? 1920 : 1080;
-  const captureWidth = isMobileOutput ? 390 : 1100;
+  const captureWidth = isMobileOutput ? 540 : 1100;
   const compactCapture = isMobileOutput;
   const metricsGrid = node.querySelector(".report-metrics-grid");
   const originalMetricsGridStyle = metricsGrid?.getAttribute("style") ?? null;
@@ -3864,16 +3865,15 @@ async function captureReportJpg(r, options = {}) {
       sourceImage.onerror = () => reject(new Error("No se pudo preparar la versión final."));
     });
     const finalCanvas = document.createElement("canvas");
+    const scale = targetWidth / sourceImage.naturalWidth;
+    const targetHeight = Math.ceil(sourceImage.naturalHeight * scale);
     finalCanvas.width = targetWidth;
     finalCanvas.height = targetHeight;
     const ctx = finalCanvas.getContext("2d");
     if (!ctx) throw new Error("No se pudo crear el lienzo de exportación.");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, targetWidth, targetHeight);
-    const scale = Math.min(targetWidth / sourceImage.naturalWidth, targetHeight / sourceImage.naturalHeight);
-    const drawWidth = sourceImage.naturalWidth * scale;
-    const drawHeight = sourceImage.naturalHeight * scale;
-    ctx.drawImage(sourceImage, (targetWidth - drawWidth) / 2, (targetHeight - drawHeight) / 2, drawWidth, drawHeight);
+    ctx.drawImage(sourceImage, 0, 0, targetWidth, targetHeight);
     return { dataUrl: finalCanvas.toDataURL("image/jpeg", 0.96), width: targetWidth, height: targetHeight, orientation: outputMode };
   } finally {
     if (originalStyle === null) node.removeAttribute("style");
@@ -4134,8 +4134,8 @@ async function exportJpg(r, orientation = "auto") {
     }, 3000);
 
     setNotice(selectedOrientation === "mobile"
-      ? "JPG vertical 1080 × 1920 generado correctamente."
-      : "JPG horizontal 1920 × 1080 generado correctamente.");
+      ? "JPG móvil generado a 1080 px de ancho, con altura proporcional."
+      : "JPG PC generado a 1920 px de ancho, con altura proporcional.");
   } catch (error) {
     console.error("Error al generar JPG:", error);
 
@@ -5018,10 +5018,10 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                           </button>
 
                           <button className="secondary" onClick={() => exportJpg(r, "desktop")}>
-                            JPG PC 16:9
+                            JPG PC ancho completo
                           </button>
                           <button className="secondary" onClick={() => exportJpg(r, "mobile")}>
-                            JPG móvil 9:16
+                            JPG móvil ancho completo
                           </button>
 
                           <button
