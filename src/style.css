@@ -3004,3 +3004,107 @@ footer { color: #718078; padding: 20px 10px; }
     padding: 6px !important;
   }
 }
+
+
+/* RELATÓRIO PÚBLICO — LAYOUT FLUIDO EM QUALQUER DISPOSITIVO */
+.app-layout.shared-report-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 1.5vw, 16px);
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: clamp(8px, 2vw, 24px);
+  overflow-x: clip;
+  background: #f3f6f3 !important;
+  background-image: none !important;
+}
+
+.app-layout.shared-report-layout > header {
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.app-layout.shared-report-layout > .public-report-view {
+  flex: 0 1 auto;
+  width: 100% !important;
+  max-width: 980px !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+  padding: clamp(7px, 1.5vw, 16px) !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
+}
+
+.app-layout.shared-report-layout .public-report-view > [id^="report-"] {
+  display: block;
+  width: 100% !important;
+  max-width: 850px !important;
+  min-width: 0 !important;
+  margin: 0 auto !important;
+  box-sizing: border-box !important;
+}
+
+.app-layout.shared-report-layout .public-report-view > [id^="report-"] * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-layout.shared-report-layout .public-report-view img {
+  max-width: 100% !important;
+  height: auto;
+  object-fit: contain;
+}
+
+@media (max-width: 750px) {
+  .app-layout.shared-report-layout {
+    width: 100%;
+    padding: 7px 6px calc(14px + env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .app-layout.shared-report-layout > header {
+    width: 100%;
+    margin: 0;
+    padding: 9px 10px;
+    border-radius: 10px;
+  }
+
+  .app-layout.shared-report-layout > .public-report-view {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 4px !important;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .app-layout.shared-report-layout .public-report-view > [id^="report-"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: clamp(7px, 2vw, 11px) !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .app-layout.shared-report-layout {
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .app-layout.shared-report-layout > .public-report-view {
+    padding: 2px !important;
+  }
+
+  .app-layout.shared-report-layout .public-report-view > [id^="report-"] {
+    padding: 6px !important;
+  }
+}
