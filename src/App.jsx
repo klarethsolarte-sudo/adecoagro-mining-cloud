@@ -2910,36 +2910,43 @@ const colors = {
   const panel = (title, content, icon = "") => (
     <section
       style={{
-        border: `1px solid ${colors.border}`,
-        borderRadius: 13,
+        border: "1px solid #dce6df",
+        borderRadius: 12,
         overflow: "hidden",
         background: "#fff",
         minWidth: 0,
-        boxShadow: "0 3px 10px rgba(16,65,42,.07)"
+        boxShadow: "0 4px 14px rgba(16,65,42,.065)"
       }}
     >
       <div
         style={{
-          background: christmasMode
-            ? "linear-gradient(100deg,#06472d,#08703f)"
-            : colors.green,
+          background: "linear-gradient(110deg,#073f2a 0%,#087044 100%)",
           color: "#fff",
-          padding: "8px 10px",
-          fontWeight: 900,
+          padding: "10px 13px",
+          fontWeight: 850,
           fontSize: 12,
+          letterSpacing: ".35px",
           display: "flex",
           alignItems: "center",
-          gap: 9,
-          borderBottom: christmasMode
-            ? `2px solid ${colors.gold}`
-            : "none"
+          gap: 10,
+          minHeight: 42,
+          borderBottom: "2px solid #c4a15a"
         }}
       >
-        <span style={{ fontSize: 19 }}>{icon}</span>
+        <span style={{
+          width: 27,
+          height: 27,
+          flex: "0 0 27px",
+          display: "grid",
+          placeItems: "center",
+          borderRadius: 8,
+          background: "rgba(255,255,255,.14)",
+          fontSize: 16
+        }}>{icon}</span>
         {title}
       </div>
 
-      <div style={{ padding: 9 }}>
+      <div style={{ padding: 12 }}>
         {content}
       </div>
     </section>
@@ -2948,33 +2955,30 @@ const colors = {
   const metric = (label, value, icon, color = colors.green, wide = false) => (
     <div
       style={{
-        border: `1px solid ${colors.border}`,
-        borderRadius: 8,
-        padding: "7px 5px",
+        border: "1px solid #dce7df",
+        borderTop: `3px solid ${color}`,
+        borderRadius: 11,
+        padding: "11px 8px 10px",
         textAlign: "center",
-        background: christmasMode
-          ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
-          : "#fbfdfb",
+        background: "linear-gradient(180deg,#ffffff 0%,#f7faf8 100%)",
         minWidth: 0,
         gridColumn: "auto",
-        boxShadow: christmasMode
-          ? "inset 0 3px 0 rgba(181,138,50,.30),0 2px 6px rgba(0,0,0,.05)"
-          : "0 2px 5px rgba(0,0,0,.035)"
+        boxShadow: "0 3px 9px rgba(22,64,42,.045)"
       }}
     >
-      <div style={{ fontSize: 18, lineHeight: 1, marginBottom: 4 }}>
+      <div style={{ fontSize: 19, lineHeight: 1, marginBottom: 7 }}>
         {icon}
       </div>
 
       <div
         style={{
           fontSize: 9,
-          fontWeight: 900,
-          lineHeight: 1.2,
-          minHeight: 25,
-          color: colors.muted,
+          fontWeight: 850,
+          lineHeight: 1.25,
+          minHeight: 23,
+          color: "#65766b",
           textTransform: "uppercase",
-          letterSpacing: ".2px"
+          letterSpacing: ".35px"
         }}
       >
         {label}
@@ -2983,10 +2987,11 @@ const colors = {
       <div
         style={{
           color,
-          fontSize: "clamp(14px,1.8vw,18px)",
+          fontSize: "clamp(15px,1.9vw,20px)",
           fontWeight: 900,
           overflowWrap: "anywhere",
-          marginTop: 3
+          marginTop: 5,
+          lineHeight: 1.15
         }}
       >
         {value ?? "-"}
@@ -3262,19 +3267,22 @@ const colors = {
         style={{
           marginTop: 8,
           marginBottom: 8,
-          padding: 8,
-          border: `1px solid ${colors.border}`,
-          borderRadius: 11,
-          background: colors.lightGreen,
-          boxShadow: "0 2px 6px rgba(0,0,0,.04)"
+          padding: "10px 13px",
+          border: "1px solid #d9e6dc",
+          borderLeft: "4px solid #087044",
+          borderRadius: 10,
+          background: "linear-gradient(100deg,#f1f7f2,#fbfdfb)",
+          boxShadow: "0 3px 9px rgba(16,65,42,.045)"
         }}
       >
         <div
           style={{
             color: colors.darkGreen,
-            fontSize: 13,
+            fontSize: 12,
             fontWeight: 900,
-            marginBottom: 7
+            letterSpacing: ".55px",
+            marginBottom: 8,
+            textTransform: "uppercase"
           }}
         >
           👷 OPERADORES DO TURNO
@@ -3302,8 +3310,10 @@ const colors = {
             color: colors.green,
             fontSize: 12,
             fontWeight: 900,
-            marginBottom: 9,
-            letterSpacing: ".5px"
+            marginBottom: 10,
+            letterSpacing: ".65px",
+            padding: "0 0 7px",
+            borderBottom: "1px solid #dce7df"
           }}
         >
           INDICADORES OPERACIONAIS
@@ -3314,7 +3324,7 @@ const colors = {
           style={{
             display: "grid",
           gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-            gap: 4
+            gap: 8
           }}
         >
           {metric(
