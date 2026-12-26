@@ -3196,3 +3196,83 @@ footer { color: #718078; padding: 20px 10px; }
   .operational-report .report-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
   .operational-report .report-panels-grid, .operational-report .container-summary-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }
+
+
+/* AJUSTE FINAL: RELATÓRIO COMPACTO E ADAPTÁVEL À TELA */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+.app-layout,
+.app-layout.authenticated {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.app-layout.authenticated {
+  padding-right: clamp(8px, 1.5vw, 20px);
+}
+.panel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: clamp(12px, 1.6vw, 22px);
+}
+.report {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: clamp(10px, 1.4vw, 18px);
+  margin: 10px 0;
+  font-size: clamp(12px, .9vw, 14px);
+}
+.report p {
+  margin: 5px 0;
+  padding: clamp(7px, .8vw, 11px);
+  font-size: clamp(11px, .85vw, 13px);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.reporthead {
+  gap: 8px;
+  padding-bottom: 9px;
+  margin-bottom: 9px;
+}
+.reporthead h3 {
+  font-size: clamp(14px, 1.1vw, 17px);
+}
+.reporthead button {
+  padding: 7px 9px;
+  font-size: 11px;
+}
+@media (max-width: 750px) {
+  .app-layout,
+  .app-layout.authenticated {
+    padding: 8px !important;
+  }
+  .panel {
+    padding: 10px !important;
+    margin: 8px auto;
+    border-radius: 10px;
+  }
+  .report {
+    padding: 9px !important;
+    margin: 8px 0;
+    border-radius: 10px;
+  }
+  .report p {
+    padding: 7px 8px;
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .reporthead h3 {
+    font-size: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .panel { padding: 8px !important; }
+  .report { padding: 7px !important; }
+  .report p { font-size: 10.5px; }
+}
