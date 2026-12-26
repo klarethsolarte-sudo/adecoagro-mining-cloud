@@ -3122,7 +3122,7 @@ const colors = {
             gap:6px !important;
             padding-bottom:7px !important;
           }
-          .operational-report header > div:first-child { grid-column:auto !important; }
+          .operational-report header > div:first-child { grid-column:1 / -1 !important; }
           .operational-report header > div { min-width:0; }
           .report-metrics-grid {
             grid-template-columns:repeat(5,minmax(0,1fr)) !important;
