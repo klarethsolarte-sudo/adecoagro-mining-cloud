@@ -3047,7 +3047,7 @@ const colors = {
         ...(christmasMode ? reportStyles.christmasContainer : {}),
         boxSizing: "border-box",
         width: "100%",
-        maxWidth: 850,
+        maxWidth: "100%",
         minWidth: 0,
         margin: "0 auto",
         padding: "clamp(12px,2.5vw,24px)",
@@ -4263,7 +4263,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
       </header>
 
 {sharedId ? (
-  <section className="panel public-report-view" style={{ width: "100%", maxWidth: 900, boxSizing: "border-box", margin: "12px auto", padding: "clamp(8px, 2vw, 18px)", overflow: "hidden" }}>
+  <section className="panel public-report-view" style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", margin: "8px auto", padding: "clamp(4px, 1.2vw, 12px)", overflow: "hidden" }}>
     {publicReportLoading ? (
       <p>Carregando relatório...</p>
     ) : publicReport ? (
