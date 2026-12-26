@@ -2916,3 +2916,91 @@ footer { color: #718078; padding: 20px 10px; }
     white-space: normal !important;
   }
 }
+
+/* VISUALIZAÇÃO PÚBLICA DO RELATÓRIO — ADAPTAÇÃO A QUALQUER TELA */
+.public-report-view {
+  width: 100% !important;
+  max-width: 900px !important;
+  min-width: 0 !important;
+  margin: 10px auto !important;
+  padding: clamp(6px, 1.8vw, 16px) !important;
+  overflow: hidden !important;
+}
+
+.public-report-view > h2 {
+  font-size: clamp(15px, 2.4vw, 22px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  margin: 4px 2px 14px;
+}
+
+.public-report-view [id^="report-"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+.public-report-view [id^="report-"] *,
+.public-report-view [id^="report-"] *::before,
+.public-report-view [id^="report-"] *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.public-report-view [id^="report-"] img,
+.public-report-view [id^="report-"] table,
+.public-report-view [id^="report-"] svg {
+  max-width: 100%;
+}
+
+.public-report-view [id^="report-"] img {
+  height: auto;
+  object-fit: contain;
+}
+
+.public-report-view [id^="report-"] p,
+.public-report-view [id^="report-"] strong,
+.public-report-view [id^="report-"] span,
+.public-report-view [id^="report-"] div {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .public-report-view {
+    border-radius: 10px;
+    padding: 5px !important;
+    margin: 5px auto !important;
+  }
+
+  .public-report-view > h2 {
+    font-size: 14px;
+    margin: 3px 4px 10px;
+  }
+
+  .public-report-view [id^="report-"] {
+    padding: 8px !important;
+    border-radius: 9px !important;
+    box-shadow: none !important;
+  }
+
+  .public-report-view [id^="report-"] section {
+    border-radius: 8px !important;
+  }
+
+  .public-report-view [id^="report-"] img {
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 380px) {
+  .public-report-view {
+    padding: 3px !important;
+  }
+
+  .public-report-view [id^="report-"] {
+    padding: 6px !important;
+  }
+}
