@@ -3111,7 +3111,8 @@ const colors = {
           .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
         }
       `}</style>
-\n      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
+
+      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
         style={{
           display: "grid",
