@@ -2910,75 +2910,70 @@ const colors = {
   const panel = (title, content, icon = "") => (
     <section
       style={{
-        border: "1px solid #dce6df",
-        borderRadius: 12,
+        border: `1px solid ${colors.border}`,
+        borderRadius: 13,
         overflow: "hidden",
         background: "#fff",
         minWidth: 0,
-        boxShadow: "0 4px 14px rgba(16,65,42,.065)"
+        boxShadow: "0 3px 10px rgba(16,65,42,.07)"
       }}
     >
       <div
         style={{
-          background: "linear-gradient(110deg,#073f2a 0%,#087044 100%)",
+          background: christmasMode
+            ? "linear-gradient(100deg,#06472d,#08703f)"
+            : colors.green,
           color: "#fff",
-          padding: "10px 13px",
-          fontWeight: 850,
-          fontSize: 12,
-          letterSpacing: ".35px",
+          padding: "11px 14px",
+          fontWeight: 800,
+          fontSize: 13,
           display: "flex",
           alignItems: "center",
-          gap: 10,
-          minHeight: 42,
-          borderBottom: "2px solid #c4a15a"
+          gap: 9,
+          borderBottom: christmasMode
+            ? `2px solid ${colors.gold}`
+            : "none"
         }}
       >
-        <span style={{
-          width: 27,
-          height: 27,
-          flex: "0 0 27px",
-          display: "grid",
-          placeItems: "center",
-          borderRadius: 8,
-          background: "rgba(255,255,255,.14)",
-          fontSize: 16
-        }}>{icon}</span>
+        <span style={{ fontSize: 19 }}>{icon}</span>
         {title}
       </div>
 
-      <div style={{ padding: 12 }}>
+      <div style={{ padding: 13 }}>
         {content}
       </div>
     </section>
   );
 
-  const metric = (label, value, icon, color = colors.green, wide = false) => (
+  const metric = (label, value, icon, color = colors.green) => (
     <div
       style={{
-        border: "1px solid #dce7df",
-        borderTop: `3px solid ${color}`,
+        border: `1px solid ${colors.border}`,
         borderRadius: 11,
-        padding: "11px 8px 10px",
+        padding: "12px 7px",
         textAlign: "center",
-        background: "linear-gradient(180deg,#ffffff 0%,#f7faf8 100%)",
+        background: christmasMode
+          ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
+          : "#fbfdfb",
         minWidth: 0,
-        gridColumn: "auto",
-        boxShadow: "0 3px 9px rgba(22,64,42,.045)"
+        boxShadow: christmasMode
+          ? "inset 0 3px 0 rgba(181,138,50,.30),0 2px 6px rgba(0,0,0,.05)"
+          : "0 2px 5px rgba(0,0,0,.035)"
       }}
     >
-      <div style={{ fontSize: 19, lineHeight: 1, marginBottom: 7 }}>
+      <div style={{ fontSize: 22, marginBottom: 5 }}>
         {icon}
       </div>
 
       <div
         style={{
-          fontSize: 9,
-          fontWeight: 850,
-          lineHeight: 1.25,
-          minHeight: 23,
-          color: "#65766b",
+          fontSize: 10,
+          fontWeight: 800,
+          lineHeight: 1.3,
+          minHeight: 27,
+          color: colors.muted,
           textTransform: "uppercase",
-          letterSpacing: ".35px"
+          letterSpacing: ".2px"
         }}
       >
         {label}
@@ -2987,11 +2982,10 @@ const colors = {
       <div
         style={{
           color,
-          fontSize: "clamp(15px,1.9vw,20px)",
+          fontSize: "clamp(17px,2.8vw,24px)",
           fontWeight: 900,
           overflowWrap: "anywhere",
-          marginTop: 5,
-          lineHeight: 1.15
+          marginTop: 5
         }}
       >
         {value ?? "-"}
@@ -3008,7 +3002,7 @@ const colors = {
         gap: 10,
         padding: "8px 2px",
         borderBottom: "1px solid #e7ece7",
-        fontSize: 13
+        fontSize: 12
       }}
     >
       <strong style={{ color: colors.text }}>
@@ -3046,16 +3040,15 @@ const colors = {
     <div
       id={`report-${r.id}`}
       key={r.id}
-      className="operational-report"
       style={{
         ...reportStyles.container,
         ...(christmasMode ? reportStyles.christmasContainer : {}),
         boxSizing: "border-box",
         width: "100%",
-        maxWidth: "100%",
+        maxWidth: 850,
         minWidth: 0,
         margin: "0 auto",
-        padding: "clamp(7px,1.2vw,13px)",
+        padding: "clamp(12px,2.5vw,24px)",
         background: christmasMode
           ? "linear-gradient(180deg,#fffdf5 0%,#ffffff 15%,#ffffff 85%,#fffdf5 100%)"
           : "#fff",
@@ -3096,78 +3089,15 @@ const colors = {
         </div>
       )}
 
-
-      <style>{`
-        .operational-report, .operational-report * { box-sizing: border-box; }
-        .operational-report {
-          width:100% !important;
-          max-width:100% !important;
-          min-width:0 !important;
-          overflow:hidden;
-          font-size:clamp(12px,1.05vw,15px);
-        }
-        .report-metrics-grid > * { min-width:0; }
-        .operational-report img { max-width:100%; }
-        .operational-report section { min-width:0; }
-        @media (max-width: 640px) {
-          .operational-report {
-            width:100% !important;
-            padding:clamp(9px,3vw,14px) !important;
-            border-radius:10px !important;
-            font-size:14px !important;
-            line-height:1.4 !important;
-          }
-          .operational-report header {
-            grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
-            gap:9px !important;
-            padding-bottom:11px !important;
-          }
-          .operational-report header > div:first-child { grid-column:1 / -1; }
-          .operational-report header > div { min-width:0; }
-          .report-metrics-grid {
-            grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-            gap:9px !important;
-          }
-          .report-metrics-grid > * { min-height:94px; padding:12px 9px !important; }
-          .report-panels-grid {
-            grid-template-columns:minmax(0,1fr) !important;
-            gap:10px !important;
-          }
-          .container-summary-grid {
-            grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) !important;
-            gap:9px !important;
-          }
-          .operational-report section { min-width:0; }
-          .operational-report p,
-          .operational-report li,
-          .operational-report footer { font-size:12px; line-height:1.5; }
-        }
-        @media (min-width: 641px) and (max-width: 1024px) {
-          .operational-report { padding:clamp(14px,2vw,22px) !important; }
-          .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important; }
-          .report-metrics-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:10px !important; }
-        }
-        @media (min-width: 1025px) {
-          .operational-report { padding:24px !important; }
-          .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:14px !important; }
-          .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:12px !important; }
-        }
-        @media (max-width: 360px) {
-          .operational-report { padding:8px !important; }
-          .report-metrics-grid > * { padding:9px 6px !important; }
-          .container-summary-grid { grid-template-columns:1fr !important; }
-        }
-      `}</style>
-
       {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr) minmax(110px,.7fr)",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
           alignItems: "center",
-          gap: 8,
-          padding: "6px 2px 9px",
-          borderBottom: `2px solid ${colors.gold}`,
+          gap: 14,
+          padding: "12px 4px 16px",
+          borderBottom: `3px solid ${colors.gold}`,
           background: christmasMode
             ? "linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)"
             : "transparent",
@@ -3187,15 +3117,15 @@ const colors = {
             alt="ADECOAGRO"
             crossOrigin="anonymous"
             style={{
-              width: "clamp(42px, 6vw, 66px)",
-              height: "clamp(40px, 6vw, 58px)",
+              width: 104,
+              height: 78,
               objectFit: "contain",
-              flex: "0 0 clamp(42px, 6vw, 66px)"
+              flex: "0 0 104px"
             }}
           />
           <div style={{ minWidth: 0 }}>
             <div style={{
-              fontSize: "clamp(15px,1.8vw,20px)",
+              fontSize: "clamp(18px,2.4vw,25px)",
               fontWeight: 900,
               color: colors.green,
               lineHeight: 1.05,
@@ -3233,8 +3163,8 @@ const colors = {
             background: "linear-gradient(110deg,#06472d,#08703f)",
             color: "#fff",
             borderRadius: 10,
-            padding: "7px 9px",
-            borderBottom: `2px solid ${colors.gold}`,
+            padding: "13px 16px",
+            borderBottom: `3px solid ${colors.gold}`,
             boxShadow: "0 3px 9px rgba(0,55,30,.12)"
           }}
         >
@@ -3263,11 +3193,10 @@ const colors = {
             background: colors.lightGreen,
             border: `1px solid ${colors.border}`,
             borderRadius: 10,
-            padding: "6px 8px",
-            minWidth: 0,
-            width: "100%",
+            padding: "10px 12px",
+            minWidth: 142,
             color: colors.text,
-            justifySelf: "stretch"
+            justifySelf: "end"
           }}
         >
           <div style={{ fontSize: 10, fontWeight: 800 }}>
@@ -3277,11 +3206,11 @@ const colors = {
             display: "block",
             fontSize: 16,
             lineHeight: 1.25,
-            overflowWrap: "anywhere"
+            whiteSpace: "nowrap"
           }}>
             {r.report_date || "-"}
           </strong>
-          <div style={{ marginTop: 5, fontSize: 11, whiteSpace: "normal", overflowWrap: "anywhere" }}>
+          <div style={{ marginTop: 5, fontSize: 11, whiteSpace: "nowrap" }}>
             🌙 {t.shift}: <strong>{r.work_shift || "-"}</strong>
           </div>
         </div>
@@ -3307,24 +3236,21 @@ const colors = {
       {/* OPERADORES DO TURNO */}
       <section
         style={{
-          marginTop: 8,
-          marginBottom: 8,
-          padding: "10px 13px",
-          border: "1px solid #d9e6dc",
-          borderLeft: "4px solid #087044",
-          borderRadius: 10,
-          background: "linear-gradient(100deg,#f1f7f2,#fbfdfb)",
-          boxShadow: "0 3px 9px rgba(16,65,42,.045)"
+          marginTop: 14,
+          marginBottom: 14,
+          padding: 13,
+          border: `1px solid ${colors.border}`,
+          borderRadius: 11,
+          background: colors.lightGreen,
+          boxShadow: "0 2px 6px rgba(0,0,0,.04)"
         }}
       >
         <div
           style={{
             color: colors.darkGreen,
-            fontSize: 12,
+            fontSize: 13,
             fontWeight: 900,
-            letterSpacing: ".55px",
-            marginBottom: 8,
-            textTransform: "uppercase"
+            marginBottom: 7
           }}
         >
           👷 OPERADORES DO TURNO
@@ -3346,26 +3272,23 @@ const colors = {
 
       {/* INDICADORES OPERACIONAIS */}
 
-      <div style={{ marginTop: 9 }}>
+      <div style={{ marginTop: 17 }}>
         <div
           style={{
             color: colors.green,
             fontSize: 12,
             fontWeight: 900,
-            marginBottom: 10,
-            letterSpacing: ".65px",
-            padding: "0 0 7px",
-            borderBottom: "1px solid #dce7df"
+            marginBottom: 9,
+            letterSpacing: ".5px"
           }}
         >
           INDICADORES OPERACIONAIS
         </div>
 
         <div
-          className="report-metrics-grid"
           style={{
             display: "grid",
-          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,125px),1fr))",
             gap: 8
           }}
         >
@@ -3409,23 +3332,21 @@ const colors = {
       {/* CONTAINER, ENERGIA E GERADORES */}
 
       <div
-        className="report-panels-grid"
         style={{
           display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-          gap: 7,
-          marginTop: 9
+        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
+          gap: 12,
+          marginTop: 15
         }}
       >
         {panel(
           "Mineradoras Container",
           <div>
             <div
-              className="container-summary-grid"
               style={{
                 display: "grid",
-                gridTemplateColumns: "minmax(0,.9fr) minmax(0,1.1fr)",
-                gap: 7,
+                gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)",
+                gap: 11,
                 alignItems: "center"
               }}
             >
@@ -3434,7 +3355,7 @@ const colors = {
                   background: "linear-gradient(145deg,#e7f4ff,#f7fbff)",
                   border: "1px solid #d5e3ec",
                   borderRadius: 10,
-                  minHeight: 88,
+                  minHeight: 125,
                   display: "grid",
                   placeItems: "center",
                   overflow: "hidden"
@@ -3447,13 +3368,13 @@ const colors = {
                     crossOrigin="anonymous"
                     style={{
                       width: "100%",
-                      height: 92,
+                      height: 135,
                       objectFit: "cover",
                       borderRadius: 9
                     }}
                   />
                 ) : (
-                  <span style={{ fontSize: 38 }}>🏭</span>
+                  <span style={{ fontSize: 58 }}>🏭</span>
                 )}
               </div>
 
@@ -3502,8 +3423,8 @@ const colors = {
 
             <div
               style={{
-                marginTop: 7,
-                height: 6,
+                marginTop: 12,
+                height: 9,
                 background: "#e5ece6",
                 borderRadius: 20,
                 overflow: "hidden"
@@ -3794,15 +3715,19 @@ const colors = {
 }
 
 
-async function captureReportJpg(r, options = {}) {
+async function captureReportJpg(r) {
   if (!r?.id) {
     throw new Error("No se identificó el informe.");
   }
 
+  // Esperar a que React termine de dibujar el informe.
   await new Promise(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve))
+    requestAnimationFrame(() =>
+      requestAnimationFrame(resolve)
+    )
   );
 
+  // Priorizar el informe preparado para exportación.
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
@@ -3811,259 +3736,124 @@ async function captureReportJpg(r, options = {}) {
     throw new Error("No se encontró el informe para capturar.");
   }
 
-  if (document.fonts?.ready) await document.fonts.ready;
+  // Esperar a que carguen las fuentes.
+  if (document.fonts?.ready) {
+    await document.fonts.ready;
+  }
 
+  // Esperar a que carguen las imágenes.
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
-      img.decode ? img.decode().catch(() => {}) : Promise.resolve()
+      img.decode
+        ? img.decode().catch(() => {})
+        : Promise.resolve()
     )
   );
 
   await new Promise(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve))
-  );
-
-  const originalStyle = node.getAttribute("style");
-  const reportContent = node.querySelector(".operational-report");
-  const originalReportStyle = reportContent?.getAttribute("style") ?? null;
-  const responsiveNodes = Array.from(node.querySelectorAll(
-    ".report-metrics-grid, .report-panels-grid, .container-summary-grid, .operational-report header"
-  )).map(element => ({ element, style: element.getAttribute("style") }));
-  const compactStyle = document.createElement("style");
-  compactStyle.textContent = `
-    .operational-report { padding: 7px !important; font-size: 9px !important; line-height: 1.12 !important; }
-    .operational-report header { gap: 4px !important; padding: 2px 0 5px !important; }
-    .operational-report header > div:first-child img { width: 30px !important; height: 30px !important; flex-basis: 30px !important; }
-    .operational-report header > div:first-child { gap: 5px !important; }
-    .operational-report header > div:nth-child(2) { padding: 4px 5px !important; border-radius: 5px !important; }
-    .operational-report header > div:nth-child(3) { padding: 4px 5px !important; border-radius: 5px !important; }
-    .operational-report header > div:nth-child(2) div:first-child { font-size: 9px !important; }
-    .operational-report header > div:nth-child(2) div:nth-child(2) { display:none !important; }
-    .operational-report header > div:nth-child(3) strong { font-size: 11px !important; }
-    .operational-report section { margin-top: 3px !important; margin-bottom: 3px !important; }
-    .operational-report section[style] { padding: 4px 6px !important; border-radius: 5px !important; }
-    .operational-report section > div:first-child { font-size: 8px !important; margin-bottom: 3px !important; }
-    .operational-report section > div:nth-child(2) { font-size: 8px !important; line-height: 1.15 !important; }
-    .report-metrics-grid { gap: 3px !important; }
-    .report-metrics-grid > * { min-height: 0 !important; padding: 4px 2px !important; border-radius: 5px !important; }
-    .report-metrics-grid > * > div:first-child { font-size: 10px !important; margin-bottom: 2px !important; }
-    .report-metrics-grid > * > div:nth-child(2) { font-size: 7px !important; min-height: 0 !important; line-height: 1.05 !important; }
-    .report-metrics-grid > * > div:nth-child(3) { font-size: 11px !important; line-height: 1.05 !important; }
-    .report-panels-grid { gap: 4px !important; margin-top: 4px !important; }
-    .report-panels-grid > section { border-radius: 5px !important; box-shadow: none !important; }
-    .report-panels-grid > section > div:first-child { min-height: 0 !important; padding: 4px 5px !important; font-size: 8px !important; gap: 4px !important; }
-    .report-panels-grid > section > div:first-child span { width: 15px !important; height: 15px !important; flex-basis: 15px !important; font-size: 9px !important; }
-    .report-panels-grid > section > div:nth-child(2) { padding: 4px !important; font-size: 7px !important; line-height: 1.12 !important; }
-    .report-panels-grid > section > div:nth-child(2) * { line-height: 1.12 !important; }
-    .report-panels-grid img { height: 35px !important; }
-    .container-summary-grid { gap: 3px !important; }
-    .container-summary-grid > div:first-child { min-height: 35px !important; }
-    .container-summary-grid > div:first-child img { height: 35px !important; }
-    .operational-report p, .operational-report li, .operational-report footer { font-size: 7px !important; line-height: 1.12 !important; margin-top: 2px !important; margin-bottom: 2px !important; }
-    .operational-report footer { margin-top: 4px !important; padding-top: 3px !important; }
-  `;
-  node.appendChild(compactStyle);
-
-  // Usar el ancho útil real del dispositivo, reservando un margen lateral
-  // pequeño para que el informe nunca exceda la pantalla.
-  const viewportWidth = Math.max(
-    320,
-    Math.floor(
-      window.visualViewport?.width ||
-      document.documentElement.clientWidth ||
-      window.innerWidth ||
-      390
+    requestAnimationFrame(() =>
+      requestAnimationFrame(resolve)
     )
   );
-  const captureWidth = Math.max(288, viewportWidth - 16);
-  const isPhone = viewportWidth <= 640;
-  const isTablet = viewportWidth > 640 && viewportWidth <= 1024;
-  const devicePixelRatio = Math.max(1, window.devicePixelRatio || 1);
-  const pixelRatio = Math.min(devicePixelRatio, 3);
+
+  // Guardar los estilos originales.
+  const originalStyle = node.getAttribute("style");
 
   try {
+    // Colocar temporalmente el informe en el origen
+    // para evitar desplazamientos durante la captura.
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: `${captureWidth}px`,
-      minWidth: "0",
-      maxWidth: `${captureWidth}px`,
+      width: "850px",
+      minWidth: "850px",
+      maxWidth: "850px",
       height: "auto",
       minHeight: "1px",
       margin: "0",
-      padding: "0",
       transform: "none",
       overflow: "visible",
-      overflowX: "hidden",
       boxSizing: "border-box",
       background: "#ffffff",
       zIndex: "-1"
     });
 
+    // Ajustar el informe interior si existe.
+    const reportContent = node.querySelector(".report");
+
     if (reportContent) {
       Object.assign(reportContent.style, {
-        display: "block",
-        width: "100%",
-        minWidth: "0",
-        maxWidth: "100%",
+        width: "850px",
+        minWidth: "850px",
+        maxWidth: "850px",
         margin: "0",
         transform: "none",
         boxSizing: "border-box"
       });
     }
 
-    // Aplicar la distribución según el dispositivo también a la captura.
-    // Esto evita depender de cómo html-to-image interprete media queries.
-    for (const { element } of responsiveNodes) {
-      if (element.matches(".report-metrics-grid")) {
-        element.style.setProperty(
-          "grid-template-columns",
-          isPhone ? "repeat(3,minmax(0,1fr))" :
-            isTablet ? "repeat(3,minmax(0,1fr))" :
-              "repeat(5,minmax(0,1fr))",
-          "important"
-        );
-      } else if (element.matches(".report-panels-grid")) {
-        element.style.setProperty(
-          "grid-template-columns",
-          "repeat(2,minmax(0,1fr))",
-          "important"
-        );
-      } else if (element.matches(".container-summary-grid")) {
-        element.style.setProperty(
-          "grid-template-columns",
-          viewportWidth <= 360 ? "minmax(0,1fr)" : "minmax(0,.9fr) minmax(0,1.1fr)",
-          "important"
-        );
-      } else if (element.matches(".operational-report header")) {
-        element.style.setProperty(
-          "grid-template-columns",
-          isPhone ? "repeat(2,minmax(0,1fr))" :
-            "minmax(0,1.15fr) minmax(0,1fr) minmax(110px,.7fr)",
-          "important"
-        );
-      }
-      element.style.setProperty("min-width", "0", "important");
-      element.style.setProperty("max-width", "100%", "important");
-    }
-
     await new Promise(resolve =>
-      requestAnimationFrame(() => requestAnimationFrame(resolve))
+      requestAnimationFrame(() =>
+        requestAnimationFrame(resolve)
+      )
     );
 
-    // La anchura de salida debe ser la anchura disponible del dispositivo.
-    // No usar scrollWidth: un único elemento interno desbordado puede inflar
-    // toda la imagen y volverla más ancha que la pantalla.
-    const width = Math.ceil(captureWidth);
-    const height = Math.ceil(Math.max(
-      node.scrollHeight,
-      reportContent?.scrollHeight || 0,
-      node.getBoundingClientRect().height
-    ));
+    // Medir el documento completo.
+    const width = Math.ceil(
+      Math.max(
+        node.scrollWidth,
+        node.getBoundingClientRect().width
+      )
+    );
+
+    const height = Math.ceil(
+      Math.max(
+        node.scrollHeight,
+        node.getBoundingClientRect().height
+      )
+    );
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    const capturedDataUrl = await toJpeg(node, {
+    // Generar la imagen JPG completa.
+    const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
       height,
-      pixelRatio,
+      canvasWidth: width * 3,
+      canvasHeight: height * 3,
+      pixelRatio: 3,
       cacheBust: true,
       style: {
         position: "relative",
         left: "0",
         top: "0",
-        width: `${width}px`,
-        maxWidth: `${width}px`,
         margin: "0",
-        padding: "0",
         transform: "none",
         backgroundColor: "#ffffff"
       }
     });
 
-    // Comprimir proporcionalmente el informe completo dentro de una sola
-    // pantalla, sin recortar datos ni deformar la proporción.
-    const fitted = await fitReportImageToScreen(capturedDataUrl);
-
     return {
-      dataUrl: fitted.dataUrl,
-      width: fitted.width,
-      height: fitted.height,
-      orientation: viewportWidth <= 650 ? "mobile" : "desktop"
+      dataUrl,
+      width,
+      height
     };
+
   } finally {
-    compactStyle.remove();
-    if (originalStyle === null) node.removeAttribute("style");
-    else node.setAttribute("style", originalStyle);
-
-    if (reportContent) {
-      if (originalReportStyle === null) reportContent.removeAttribute("style");
-      else reportContent.setAttribute("style", originalReportStyle);
-    }
-
-    for (const { element, style } of responsiveNodes) {
-      if (style === null) element.removeAttribute("style");
-      else element.setAttribute("style", style);
+    // Restaurar los estilos originales.
+    if (originalStyle === null) {
+      node.removeAttribute("style");
+    } else {
+      node.setAttribute("style", originalStyle);
     }
   }
-}
-
-
-async function fitReportImageToScreen(dataUrl) {
-  const image = new Image();
-  image.src = dataUrl;
-  await new Promise((resolve, reject) => {
-    image.onload = resolve;
-    image.onerror = () => reject(new Error("No se pudo ajustar la imagen."));
-  });
-
-  const viewportWidth = Math.max(
-    320,
-    Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 390)
-  );
-  const viewportHeight = Math.max(
-    320,
-    Math.floor(window.visualViewport?.height || document.documentElement.clientHeight || window.innerHeight || 800)
-  );
-
-  // Márgenes pequeños para evitar que el visor o los controles del dispositivo
-  // oculten los bordes. La imagen conserva su proporción original.
-  const outputWidth = Math.max(288, Math.floor(viewportWidth - 16));
-  const outputHeight = Math.max(288, Math.floor(viewportHeight - 24));
-  const scaleFactor = 2;
-  const canvas = document.createElement("canvas");
-  canvas.width = outputWidth * scaleFactor;
-  canvas.height = outputHeight * scaleFactor;
-
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("No se pudo preparar el JPG.");
-
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const scale = Math.min(
-    canvas.width / image.naturalWidth,
-    canvas.height / image.naturalHeight
-  );
-  const drawWidth = Math.max(1, Math.round(image.naturalWidth * scale));
-  const drawHeight = Math.max(1, Math.round(image.naturalHeight * scale));
-  const x = Math.round((canvas.width - drawWidth) / 2);
-  const y = Math.round((canvas.height - drawHeight) / 2);
-
-  context.drawImage(image, x, y, drawWidth, drawHeight);
-
-  return {
-    dataUrl: canvas.toDataURL("image/jpeg", 0.94),
-    width: canvas.width,
-    height: canvas.height
-  };
 }
 
 async function generateQR(r) {
