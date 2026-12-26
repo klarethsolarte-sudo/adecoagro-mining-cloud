@@ -3826,9 +3826,12 @@ async function captureReportJpg(r, options = {}) {
   const originalStyle = node.getAttribute("style");
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
+  const responsiveNodes = Array.from(node.querySelectorAll(
+    ".report-metrics-grid, .report-panels-grid, .container-summary-grid, .operational-report header"
+  )).map(element => ({ element, style: element.getAttribute("style") }));
 
-  // Capturar con el ancho CSS real del dispositivo. No forzar 960/1600 px:
-  // esa anchura artificial agranda el JPG y anula los estilos responsivos.
+  // Usar el ancho útil real del dispositivo, reservando un margen lateral
+  // pequeño para que el informe nunca exceda la pantalla.
   const viewportWidth = Math.max(
     320,
     Math.floor(
@@ -3838,6 +3841,9 @@ async function captureReportJpg(r, options = {}) {
       390
     )
   );
+  const captureWidth = Math.max(288, viewportWidth - 16);
+  const isPhone = viewportWidth <= 640;
+  const isTablet = viewportWidth > 640 && viewportWidth <= 1024;
   const devicePixelRatio = Math.max(1, window.devicePixelRatio || 1);
   const pixelRatio = Math.min(devicePixelRatio, 3);
 
@@ -3848,9 +3854,9 @@ async function captureReportJpg(r, options = {}) {
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: `${viewportWidth}px`,
+      width: `${captureWidth}px`,
       minWidth: "0",
-      maxWidth: `${viewportWidth}px`,
+      maxWidth: `${captureWidth}px`,
       height: "auto",
       minHeight: "1px",
       margin: "0",
@@ -3872,6 +3878,41 @@ async function captureReportJpg(r, options = {}) {
         transform: "none",
         boxSizing: "border-box"
       });
+    }
+
+    // Aplicar la distribución según el dispositivo también a la captura.
+    // Esto evita depender de cómo html-to-image interprete media queries.
+    for (const { element } of responsiveNodes) {
+      if (element.matches(".report-metrics-grid")) {
+        element.style.setProperty(
+          "grid-template-columns",
+          isPhone ? "repeat(2,minmax(0,1fr))" :
+            isTablet ? "repeat(3,minmax(0,1fr))" :
+              "repeat(5,minmax(0,1fr))",
+          "important"
+        );
+      } else if (element.matches(".report-panels-grid")) {
+        element.style.setProperty(
+          "grid-template-columns",
+          isPhone ? "minmax(0,1fr)" : "repeat(2,minmax(0,1fr))",
+          "important"
+        );
+      } else if (element.matches(".container-summary-grid")) {
+        element.style.setProperty(
+          "grid-template-columns",
+          viewportWidth <= 360 ? "minmax(0,1fr)" : "minmax(0,.9fr) minmax(0,1.1fr)",
+          "important"
+        );
+      } else if (element.matches(".operational-report header")) {
+        element.style.setProperty(
+          "grid-template-columns",
+          isPhone ? "repeat(2,minmax(0,1fr))" :
+            "minmax(0,1.15fr) minmax(0,1fr) minmax(110px,.7fr)",
+          "important"
+        );
+      }
+      element.style.setProperty("min-width", "0", "important");
+      element.style.setProperty("max-width", "100%", "important");
     }
 
     await new Promise(resolve =>
@@ -3924,6 +3965,11 @@ async function captureReportJpg(r, options = {}) {
     if (reportContent) {
       if (originalReportStyle === null) reportContent.removeAttribute("style");
       else reportContent.setAttribute("style", originalReportStyle);
+    }
+
+    for (const { element, style } of responsiveNodes) {
+      if (style === null) element.removeAttribute("style");
+      else element.setAttribute("style", style);
     }
   }
 }
@@ -5437,9 +5483,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     position: "fixed",
     left: "0px",
     top: "0px",
-    width: "min(calc(100vw - 16px), 1100px)",
+    width: "calc(100vw - 16px)",
     minWidth: "0",
-    maxWidth: "1100px",
+    maxWidth: "none",
     height: "auto",
     minHeight: "1px",
     margin: "0",
