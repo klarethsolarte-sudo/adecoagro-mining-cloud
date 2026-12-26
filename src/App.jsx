@@ -4070,7 +4070,7 @@ async function exportJpg(r) {
 
     // Captura maestra compartida por JPG, PDF y QR
     const { dataUrl: originalDataUrl } = await captureReportJpg(r);
-    const dataUrl = await originalDataUrl;
+    const dataUrl = originalDataUrl;
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
