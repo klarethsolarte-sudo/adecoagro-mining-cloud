@@ -3292,7 +3292,7 @@ const colors = {
           className="report-metrics-grid"
           style={{
             display: "grid",
-          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
             gap: 8
           }}
         >
