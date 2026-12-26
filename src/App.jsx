@@ -2924,9 +2924,9 @@ const colors = {
             ? "linear-gradient(100deg,#06472d,#08703f)"
             : colors.green,
           color: "#fff",
-          padding: "11px 14px",
-          fontWeight: 800,
-          fontSize: 13,
+          padding: "13px 15px",
+          fontWeight: 900,
+          fontSize: 14,
           display: "flex",
           alignItems: "center",
           gap: 9,
@@ -2939,13 +2939,13 @@ const colors = {
         {title}
       </div>
 
-      <div style={{ padding: 13 }}>
+      <div style={{ padding: 15 }}>
         {content}
       </div>
     </section>
   );
 
-  const metric = (label, value, icon, color = colors.green) => (
+  const metric = (label, value, icon, color = colors.green, wide = false) => (
     <div
       style={{
         border: `1px solid ${colors.border}`,
@@ -2956,21 +2956,22 @@ const colors = {
           ? "linear-gradient(180deg,#fffdf6 0%,#edf6e9 100%)"
           : "#fbfdfb",
         minWidth: 0,
+        gridColumn: wide ? "1 / -1" : "auto",
         boxShadow: christmasMode
           ? "inset 0 3px 0 rgba(181,138,50,.30),0 2px 6px rgba(0,0,0,.05)"
           : "0 2px 5px rgba(0,0,0,.035)"
       }}
     >
-      <div style={{ fontSize: 22, marginBottom: 5 }}>
+      <div style={{ fontSize: 25, marginBottom: 7 }}>
         {icon}
       </div>
 
       <div
         style={{
-          fontSize: 10,
-          fontWeight: 800,
-          lineHeight: 1.3,
-          minHeight: 27,
+          fontSize: 11,
+          fontWeight: 900,
+          lineHeight: 1.35,
+          minHeight: 30,
           color: colors.muted,
           textTransform: "uppercase",
           letterSpacing: ".2px"
@@ -2982,7 +2983,7 @@ const colors = {
       <div
         style={{
           color,
-          fontSize: "clamp(17px,2.8vw,24px)",
+          fontSize: "clamp(19px,3vw,26px)",
           fontWeight: 900,
           overflowWrap: "anywhere",
           marginTop: 5
@@ -3002,7 +3003,7 @@ const colors = {
         gap: 10,
         padding: "8px 2px",
         borderBottom: "1px solid #e7ece7",
-        fontSize: 12
+        fontSize: 13
       }}
     >
       <strong style={{ color: colors.text }}>
@@ -3289,7 +3290,7 @@ const colors = {
         <div
           style={{
             display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,125px),1fr))",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
             gap: 8
           }}
         >
@@ -3325,7 +3326,8 @@ const colors = {
             t.monthLabel,
             kwh,
             "▦",
-            "#075f50"
+            "#075f50",
+            true
           )}
         </div>
       </div>
