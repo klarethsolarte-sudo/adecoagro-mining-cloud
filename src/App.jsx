@@ -2924,9 +2924,9 @@ const colors = {
             ? "linear-gradient(100deg,#06472d,#08703f)"
             : colors.green,
           color: "#fff",
-          padding: "13px 15px",
+          padding: "8px 10px",
           fontWeight: 900,
-          fontSize: 14,
+          fontSize: 12,
           display: "flex",
           alignItems: "center",
           gap: 9,
@@ -2939,7 +2939,7 @@ const colors = {
         {title}
       </div>
 
-      <div style={{ padding: 15 }}>
+      <div style={{ padding: 9 }}>
         {content}
       </div>
     </section>
@@ -3050,7 +3050,7 @@ const colors = {
         maxWidth: "100%",
         minWidth: 0,
         margin: "0 auto",
-        padding: "clamp(12px,2.5vw,24px)",
+        padding: "clamp(7px,1.2vw,13px)",
         background: christmasMode
           ? "linear-gradient(180deg,#fffdf5 0%,#ffffff 15%,#ffffff 85%,#fffdf5 100%)"
           : "#fff",
@@ -3091,15 +3091,35 @@ const colors = {
         </div>
       )}
 
-      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
+
+      <style>{\`
+        .operational-report, .operational-report * { box-sizing: border-box; }
+        .operational-report { width:100% !important; max-width:100% !important; overflow:hidden; }
+        .report-metrics-grid > * { min-width:0; }
+        @media (max-width: 640px) {
+          .operational-report { padding:7px !important; border-radius:9px !important; }
+          .operational-report header { grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; gap:6px !important; }
+          .operational-report header > div:first-child { grid-column:1 / -1; }
+          .operational-report header > div { min-width:0; }
+          .report-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+          .report-panels-grid { grid-template-columns:minmax(0,1fr) !important; gap:6px !important; }
+          .container-summary-grid { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) !important; gap:6px !important; }
+          .operational-report section { min-width:0; }
+        }
+        @media (min-width: 641px) and (max-width: 900px) {
+          .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+          .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
+        }
+      \`}</style>
+\n      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+          gridTemplateColumns: "minmax(0,1.15fr) minmax(0,1fr) minmax(110px,.7fr)",
           alignItems: "center",
-          gap: 14,
-          padding: "12px 4px 16px",
-          borderBottom: `3px solid ${colors.gold}`,
+          gap: 8,
+          padding: "6px 2px 9px",
+          borderBottom: `2px solid ${colors.gold}`,
           background: christmasMode
             ? "linear-gradient(180deg,#fffaf0 0%,#ffffff 100%)"
             : "transparent",
@@ -3119,15 +3139,15 @@ const colors = {
             alt="ADECOAGRO"
             crossOrigin="anonymous"
             style={{
-              width: "clamp(64px, 12vw, 104px)",
-              height: "clamp(58px, 10vw, 78px)",
+              width: "clamp(42px, 6vw, 66px)",
+              height: "clamp(40px, 6vw, 58px)",
               objectFit: "contain",
-              flex: "0 0 clamp(64px, 12vw, 104px)"
+              flex: "0 0 clamp(42px, 6vw, 66px)"
             }}
           />
           <div style={{ minWidth: 0 }}>
             <div style={{
-              fontSize: "clamp(18px,2.4vw,25px)",
+              fontSize: "clamp(15px,1.8vw,20px)",
               fontWeight: 900,
               color: colors.green,
               lineHeight: 1.05,
@@ -3165,8 +3185,8 @@ const colors = {
             background: "linear-gradient(110deg,#06472d,#08703f)",
             color: "#fff",
             borderRadius: 10,
-            padding: "13px 16px",
-            borderBottom: `3px solid ${colors.gold}`,
+            padding: "7px 9px",
+            borderBottom: `2px solid ${colors.gold}`,
             boxShadow: "0 3px 9px rgba(0,55,30,.12)"
           }}
         >
@@ -3195,7 +3215,7 @@ const colors = {
             background: colors.lightGreen,
             border: `1px solid ${colors.border}`,
             borderRadius: 10,
-            padding: "10px 12px",
+            padding: "6px 8px",
             minWidth: 0,
             width: "100%",
             color: colors.text,
@@ -3239,9 +3259,9 @@ const colors = {
       {/* OPERADORES DO TURNO */}
       <section
         style={{
-          marginTop: 14,
-          marginBottom: 14,
-          padding: 13,
+          marginTop: 8,
+          marginBottom: 8,
+          padding: 8,
           border: `1px solid ${colors.border}`,
           borderRadius: 11,
           background: colors.lightGreen,
@@ -3275,7 +3295,7 @@ const colors = {
 
       {/* INDICADORES OPERACIONAIS */}
 
-      <div style={{ marginTop: 17 }}>
+      <div style={{ marginTop: 9 }}>
         <div
           style={{
             color: colors.green,
@@ -3293,7 +3313,7 @@ const colors = {
           style={{
             display: "grid",
           gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
-            gap: 5
+            gap: 4
           }}
         >
           {metric(
@@ -3339,9 +3359,9 @@ const colors = {
         className="report-panels-grid"
         style={{
           display: "grid",
-        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
-          gap: 12,
-          marginTop: 15
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gap: 7,
+          marginTop: 9
         }}
       >
         {panel(
@@ -3351,8 +3371,8 @@ const colors = {
               className="container-summary-grid"
               style={{
                 display: "grid",
-                gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)",
-                gap: 11,
+                gridTemplateColumns: "minmax(0,.9fr) minmax(0,1.1fr)",
+                gap: 7,
                 alignItems: "center"
               }}
             >
@@ -3361,7 +3381,7 @@ const colors = {
                   background: "linear-gradient(145deg,#e7f4ff,#f7fbff)",
                   border: "1px solid #d5e3ec",
                   borderRadius: 10,
-                  minHeight: 125,
+                  minHeight: 88,
                   display: "grid",
                   placeItems: "center",
                   overflow: "hidden"
@@ -3374,13 +3394,13 @@ const colors = {
                     crossOrigin="anonymous"
                     style={{
                       width: "100%",
-                      height: 135,
+                      height: 92,
                       objectFit: "cover",
                       borderRadius: 9
                     }}
                   />
                 ) : (
-                  <span style={{ fontSize: 58 }}>🏭</span>
+                  <span style={{ fontSize: 38 }}>🏭</span>
                 )}
               </div>
 
@@ -3429,8 +3449,8 @@ const colors = {
 
             <div
               style={{
-                marginTop: 12,
-                height: 9,
+                marginTop: 7,
+                height: 6,
                 background: "#e5ece6",
                 borderRadius: 20,
                 overflow: "hidden"
