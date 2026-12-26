@@ -3334,7 +3334,7 @@ const colors = {
       <div
         style={{
           display: "grid",
-        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
+        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           gap: 9,
           marginTop: 11
         }}
