@@ -3276,3 +3276,24 @@ html, body, #root {
   .report { padding: 7px !important; }
   .report p { font-size: 10.5px; }
 }
+
+
+/* Ajuste final: imagens e relatório público nunca ultrapassam a tela */
+.operational-report,
+.public-report-view {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.operational-report img,
+.public-report-view img {
+  display: block;
+  max-width: 100% !important;
+  height: auto !important;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .public-report-view { padding: 4px !important; margin: 4px auto !important; }
+  .operational-report { padding: 8px !important; border-radius: 8px !important; }
+}
