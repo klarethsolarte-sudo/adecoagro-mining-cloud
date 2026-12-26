@@ -3075,17 +3075,17 @@ const colors = {
             justifyContent: "center",
             gap: 8,
             flexWrap: "wrap",
-            minHeight: 24,
-            margin: "-2px 0 6px",
-            padding: "3px 6px",
+            minHeight: 34,
+            margin: "-2px 0 10px",
+            padding: "5px 8px",
             borderRadius: 8,
             color: "#9b3038",
             background: "linear-gradient(90deg,rgba(255,255,255,0),#f8f0dc 18%,#fffaf0 50%,#f8f0dc 82%,rgba(255,255,255,0))",
             borderTop: "1px solid #d7bd7d",
             borderBottom: "1px solid #d7bd7d",
-            fontSize: "clamp(10px,1.35vw,14px)",
-            letterSpacing: ".8px",
-            lineHeight: 1.15
+            fontSize: "clamp(16px,2.7vw,23px)",
+            letterSpacing: 2,
+            lineHeight: 1.2
           }}
         >
           <span>🎄</span><span>✨</span><span>🎀</span>
@@ -3112,68 +3112,40 @@ const colors = {
         @media (max-width: 640px) {
           .operational-report {
             width:100% !important;
-            padding:7px !important;
-            border-radius:9px !important;
-            font-size:11px !important;
-            line-height:1.25 !important;
+            padding:clamp(9px,3vw,14px) !important;
+            border-radius:10px !important;
+            font-size:14px !important;
+            line-height:1.4 !important;
           }
           .operational-report header {
-            grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) !important;
-            gap:6px !important;
-            padding-bottom:7px !important;
+            grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important;
+            gap:9px !important;
+            padding-bottom:11px !important;
           }
-          .operational-report header > div:first-child { grid-column:1 / -1 !important; }
+          .operational-report header > div:first-child { grid-column:1 / -1; }
           .operational-report header > div { min-width:0; }
           .report-metrics-grid {
-            grid-template-columns:repeat(5,minmax(0,1fr)) !important;
-            gap:4px !important;
-          }
-          .report-metrics-grid > * {
-            min-height:68px !important;
-            padding:6px 3px !important;
-            border-radius:7px !important;
-          }
-          .report-metrics-grid > * > div:first-child { font-size:13px !important; margin-bottom:4px !important; }
-          .report-metrics-grid > * > div:nth-child(2) {
-            font-size:7px !important;
-            line-height:1.15 !important;
-            min-height:25px !important;
-            letter-spacing:0 !important;
-          }
-          .report-metrics-grid > * > div:nth-child(3) {
-            font-size:clamp(10px,2.8vw,13px) !important;
-            margin-top:3px !important;
-          }
-          .report-panels-grid {
             grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-            gap:6px !important;
+            gap:9px !important;
+          }
+          .report-metrics-grid > * { min-height:94px; padding:12px 9px !important; }
+          .report-panels-grid {
+            grid-template-columns:minmax(0,1fr) !important;
+            gap:10px !important;
           }
           .container-summary-grid {
-            grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) !important;
-            gap:5px !important;
+            grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr) !important;
+            gap:9px !important;
           }
           .operational-report section { min-width:0; }
-          .operational-report section > div:first-child {
-            padding:7px 8px !important;
-            min-height:34px !important;
-            font-size:9px !important;
-            gap:5px !important;
-          }
-          .operational-report section > div:first-child > span {
-            width:21px !important;
-            height:21px !important;
-            flex-basis:21px !important;
-            font-size:12px !important;
-          }
-          .operational-report section > div:nth-child(2) { padding:7px !important; }
           .operational-report p,
           .operational-report li,
-          .operational-report footer { font-size:10px; line-height:1.3; }
+          .operational-report footer { font-size:12px; line-height:1.5; }
         }
         @media (min-width: 641px) and (max-width: 1024px) {
-          .operational-report { padding:12px !important; }
-          .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:9px !important; }
-          .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:7px !important; }
+          .operational-report { padding:clamp(14px,2vw,22px) !important; }
+          .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:12px !important; }
+          .report-metrics-grid { grid-template-columns:repeat(3,minmax(0,1fr)) !important; gap:10px !important; }
         }
         @media (min-width: 1025px) {
           .operational-report { padding:24px !important; }
@@ -3181,11 +3153,9 @@ const colors = {
           .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; gap:12px !important; }
         }
         @media (max-width: 360px) {
-          .operational-report { padding:5px !important; }
-          .report-metrics-grid { gap:3px !important; }
-          .report-metrics-grid > * { padding:5px 2px !important; }
-          .container-summary-grid { grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr) !important; }
-          .report-panels-grid { gap:4px !important; }
+          .operational-report { padding:8px !important; }
+          .report-metrics-grid > * { padding:9px 6px !important; }
+          .container-summary-grid { grid-template-columns:1fr !important; }
         }
       `}</style>
 
