@@ -3775,16 +3775,14 @@ async function captureReportJpg(r, options = {}) {
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // Capturar con el ancho real disponible: teléfono en móvil y hasta 1100 px en PC.
-  // Así JPG, PDF y la vista enlazada por QR parten de la misma composición adaptable.
-  const viewportWidth = Math.floor(
-    window.visualViewport?.width || window.innerWidth || 390
-  );
-  const captureWidth = Math.max(
-    320,
-    Math.min(1100, viewportWidth - (viewportWidth <= 650 ? 12 : 32))
-  );
-  const compactCapture = captureWidth <= 650;
+  // Dos salidas independientes: escritorio 16:9 y móvil 9:16.
+  const viewportWidth = Math.floor(window.visualViewport?.width || window.innerWidth || 390);
+  const outputMode = options.orientation || (viewportWidth <= 650 ? "mobile" : "desktop");
+  const isMobileOutput = outputMode === "mobile";
+  const targetWidth = isMobileOutput ? 1080 : 1920;
+  const targetHeight = isMobileOutput ? 1920 : 1080;
+  const captureWidth = isMobileOutput ? 390 : 1100;
+  const compactCapture = isMobileOutput;
   const metricsGrid = node.querySelector(".report-metrics-grid");
   const originalMetricsGridStyle = metricsGrid?.getAttribute("style") ?? null;
 
@@ -3845,27 +3843,38 @@ async function captureReportJpg(r, options = {}) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    const pixelRatio = 3;
-    const dataUrl = await toJpeg(node, {
+    const sourceDataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
       height,
-      canvasWidth: width * pixelRatio,
-      canvasHeight: height * pixelRatio,
-      pixelRatio,
+      pixelRatio: 2,
       cacheBust: true,
       style: {
-        position: "relative",
-        left: "0",
-        top: "0",
-        margin: "0",
-        transform: "none",
-        backgroundColor: "#ffffff"
+        position: "relative", left: "0", top: "0", margin: "0",
+        transform: "none", backgroundColor: "#ffffff"
       }
     });
 
-    return { dataUrl, width, height };
+    // Lienzo final exacto: conserva el informe completo sin cortar bordes.
+    const sourceImage = new Image();
+    sourceImage.src = sourceDataUrl;
+    await new Promise((resolve, reject) => {
+      sourceImage.onload = resolve;
+      sourceImage.onerror = () => reject(new Error("No se pudo preparar la versión final."));
+    });
+    const finalCanvas = document.createElement("canvas");
+    finalCanvas.width = targetWidth;
+    finalCanvas.height = targetHeight;
+    const ctx = finalCanvas.getContext("2d");
+    if (!ctx) throw new Error("No se pudo crear el lienzo de exportación.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    const scale = Math.min(targetWidth / sourceImage.naturalWidth, targetHeight / sourceImage.naturalHeight);
+    const drawWidth = sourceImage.naturalWidth * scale;
+    const drawHeight = sourceImage.naturalHeight * scale;
+    ctx.drawImage(sourceImage, (targetWidth - drawWidth) / 2, (targetHeight - drawHeight) / 2, drawWidth, drawHeight);
+    return { dataUrl: finalCanvas.toDataURL("image/jpeg", 0.96), width: targetWidth, height: targetHeight, orientation: outputMode };
   } finally {
     if (originalStyle === null) node.removeAttribute("style");
     else node.setAttribute("style", originalStyle);
@@ -3956,8 +3965,7 @@ async function shareQRJpg(r) {
 
   try {
     // Utilizar la captura maestra del informe
-    const { dataUrl: originalDataUrl } = await captureReportJpg(r);
-    const dataUrl = await fitReportImageToScreen(originalDataUrl);
+    const { dataUrl } = await captureReportJpg(r, { orientation: "mobile" });
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -4091,16 +4099,17 @@ async function exportPdf(r) {
   }
 }
 
-async function exportJpg(r) {
+async function exportJpg(r, orientation = "auto") {
   try {
     if (!r?.id) {
       setNotice("No se pudo identificar el informe para generar el JPG.");
       return;
     }
 
-    // Captura maestra compartida por JPG, PDF y QR
-    const { dataUrl: originalDataUrl } = await captureReportJpg(r);
-    const dataUrl = await fitReportImageToScreen(originalDataUrl);
+    const selectedOrientation = orientation === "auto"
+      ? ((window.visualViewport?.width || window.innerWidth || 390) <= 650 ? "mobile" : "desktop")
+      : orientation;
+    const { dataUrl } = await captureReportJpg(r, { orientation: selectedOrientation });
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -4124,7 +4133,9 @@ async function exportJpg(r) {
       URL.revokeObjectURL(objectUrl);
     }, 3000);
 
-    setNotice("Imagen JPG generada correctamente.");
+    setNotice(selectedOrientation === "mobile"
+      ? "JPG vertical 1080 × 1920 generado correctamente."
+      : "JPG horizontal 1920 × 1080 generado correctamente.");
   } catch (error) {
     console.error("Error al generar JPG:", error);
 
@@ -5006,11 +5017,11 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                             PDF
                           </button>
 
-                          <button
-                            className="secondary"
-                            onClick={() => exportJpg(r)}
-                          >
-                            JPG
+                          <button className="secondary" onClick={() => exportJpg(r, "desktop")}>
+                            JPG PC 16:9
+                          </button>
+                          <button className="secondary" onClick={() => exportJpg(r, "mobile")}>
+                            JPG móvil 9:16
                           </button>
 
                           <button
