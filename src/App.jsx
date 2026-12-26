@@ -3897,7 +3897,7 @@ async function shareQRJpg(r) {
 
   try {
     // Utilizar la captura maestra del informe
-    const { dataUrl } = await captureReportJpg(r, { orientation: "mobile" });
+    const { dataUrl } = await captureReportJpg(r);
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -3971,7 +3971,7 @@ async function exportPdf(r) {
     }
 
     // Obtener exactamente la misma imagen utilizada por JPG y QR
-    const { dataUrl, width, height } = await captureReportJpg(r, { fitDevice: false });
+    const { dataUrl, width, height } = await captureReportJpg(r);
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
@@ -4037,31 +4037,40 @@ async function exportJpg(r) {
       setNotice("No se pudo identificar el informe para generar el JPG.");
       return;
     }
-    // Una sola opción JPG: detectar automáticamente teléfono o computadora.
-    const viewportWidth = Math.floor(
-      window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 390
-    );
-    const isPhone = viewportWidth <= 650;
-    const orientation = isPhone ? "mobile" : "desktop";
-    const { dataUrl } = await captureReportJpg(r, { orientation });
+
+    // Captura maestra compartida por JPG, PDF y QR
+    const { dataUrl } = await captureReportJpg(r);
+
     const response = await fetch(dataUrl);
     const blob = await response.blob();
-    if (!blob.size) throw new Error("La imagen generada está vacía.");
+
+    if (!blob.size) {
+      throw new Error("La imagen generada está vacía.");
+    }
 
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
+
     a.href = objectUrl;
-    a.download = `adecoagro-${r.report_date}-turno-${r.work_shift || "sin-turno"}.jpg`;
+    a.download =
+      `adecoagro-${r.report_date}-turno-${r.work_shift || "sin-turno"}.jpg`;
+
     document.body.appendChild(a);
     a.click();
     a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 3000);
-    setNotice(isPhone
-      ? "JPG generado automáticamente para teléfono, ajustado al ancho del dispositivo."
-      : "JPG generado automáticamente para computadora, ajustado al ancho de pantalla.");
+
+    window.setTimeout(() => {
+      URL.revokeObjectURL(objectUrl);
+    }, 3000);
+
+    setNotice("Imagen JPG generada correctamente.");
   } catch (error) {
     console.error("Error al generar JPG:", error);
-    setNotice("No se pudo generar el JPG: " + (error?.message || "Error desconocido"));
+
+    setNotice(
+      "No se pudo generar el JPG: " +
+      (error?.message || "Error desconocido")
+    );
   }
 }
 
