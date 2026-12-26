@@ -3827,51 +3827,19 @@ async function captureReportJpg(r, options = {}) {
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // Un único JPG adaptable: detectar el dispositivo y capturar con un lienzo
-  // virtual más ancho para evitar que el contenido quede estrecho y demasiado alto.
-  const viewportWidth = Math.floor(
-    window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 390
+  // Capturar con el ancho CSS real del dispositivo. No forzar 960/1600 px:
+  // esa anchura artificial agranda el JPG y anula los estilos responsivos.
+  const viewportWidth = Math.max(
+    320,
+    Math.floor(
+      window.visualViewport?.width ||
+      document.documentElement.clientWidth ||
+      window.innerWidth ||
+      390
+    )
   );
-  const outputMode = options.orientation || (viewportWidth <= 650 ? "mobile" : "desktop");
-  const isMobileOutput = outputMode === "mobile";
-  const targetWidth = isMobileOutput ? 1080 : 1920;
-  const captureWidth = isMobileOutput ? 960 : 1600;
-  const compactCapture = false;
-  const metricsGrid = node.querySelector(".report-metrics-grid");
-  const originalMetricsGridStyle = metricsGrid?.getAttribute("style") ?? null;
-  const exportLayoutStyle = document.createElement("style");
-  exportLayoutStyle.textContent = `
-    .operational-report.export-wide-layout {
-      width: 100% !important;
-      max-width: none !important;
-      min-width: 0 !important;
-      padding: 18px !important;
-    }
-    .operational-report.export-wide-layout header {
-      grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(150px,.7fr) !important;
-    }
-    .operational-report.export-wide-layout .report-metrics-grid {
-      grid-template-columns:repeat(5,minmax(0,1fr)) !important;
-      gap:12px !important;
-    }
-    .operational-report.export-wide-layout .report-panels-grid {
-      grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-      gap:12px !important;
-    }
-    .operational-report.export-wide-layout .container-summary-grid {
-      grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-      gap:12px !important;
-    }
-    .operational-report.export-wide-layout section {
-      min-width: 0 !important;
-    }
-    .operational-report.export-wide-layout img {
-      max-width: 100% !important;
-    }
-  `;
-  const originalReportClass = reportContent?.className ?? "";
-  if (reportContent) reportContent.classList.add("export-wide-layout");
-  node.appendChild(exportLayoutStyle);
+  const devicePixelRatio = Math.max(1, window.devicePixelRatio || 1);
+  const pixelRatio = Math.min(devicePixelRatio, 3);
 
   try {
     Object.assign(node.style, {
@@ -3880,12 +3848,13 @@ async function captureReportJpg(r, options = {}) {
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: `${captureWidth}px`,
-      minWidth: `${captureWidth}px`,
-      maxWidth: `${captureWidth}px`,
+      width: `${viewportWidth}px`,
+      minWidth: "0",
+      maxWidth: `${viewportWidth}px`,
       height: "auto",
       minHeight: "1px",
       margin: "0",
+      padding: "0",
       transform: "none",
       overflow: "visible",
       boxSizing: "border-box",
@@ -3896,21 +3865,13 @@ async function captureReportJpg(r, options = {}) {
     if (reportContent) {
       Object.assign(reportContent.style, {
         display: "block",
-        width: `${captureWidth}px`,
+        width: "100%",
         minWidth: "0",
-        maxWidth: `${captureWidth}px`,
+        maxWidth: "100%",
         margin: "0",
-        padding: compactCapture ? "10px" : "clamp(12px,2.5vw,24px)",
         transform: "none",
         boxSizing: "border-box"
       });
-    }
-
-    if (metricsGrid) {
-      metricsGrid.style.gridTemplateColumns = compactCapture
-        ? "repeat(2,minmax(0,1fr))"
-        : "repeat(5,minmax(0,1fr))";
-      metricsGrid.style.gap = compactCapture ? "5px" : "8px";
     }
 
     await new Promise(resolve =>
@@ -3930,37 +3891,32 @@ async function captureReportJpg(r, options = {}) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    const sourceDataUrl = await toJpeg(node, {
+    const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
       height,
-      pixelRatio: 2,
+      pixelRatio,
       cacheBust: true,
       style: {
-        position: "relative", left: "0", top: "0", margin: "0",
-        transform: "none", backgroundColor: "#ffffff"
+        position: "relative",
+        left: "0",
+        top: "0",
+        width: `${width}px`,
+        maxWidth: `${width}px`,
+        margin: "0",
+        padding: "0",
+        transform: "none",
+        backgroundColor: "#ffffff"
       }
     });
 
-    // Lienzo final exacto: conserva el informe completo sin cortar bordes.
-    const sourceImage = new Image();
-    sourceImage.src = sourceDataUrl;
-    await new Promise((resolve, reject) => {
-      sourceImage.onload = resolve;
-      sourceImage.onerror = () => reject(new Error("No se pudo preparar la versión final."));
-    });
-    const finalCanvas = document.createElement("canvas");
-    const scale = targetWidth / sourceImage.naturalWidth;
-    const targetHeight = Math.ceil(sourceImage.naturalHeight * scale);
-    finalCanvas.width = targetWidth;
-    finalCanvas.height = targetHeight;
-    const ctx = finalCanvas.getContext("2d");
-    if (!ctx) throw new Error("No se pudo crear el lienzo de exportación.");
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, targetWidth, targetHeight);
-    ctx.drawImage(sourceImage, 0, 0, targetWidth, targetHeight);
-    return { dataUrl: finalCanvas.toDataURL("image/jpeg", 0.96), width: targetWidth, height: targetHeight, orientation: outputMode };
+    return {
+      dataUrl,
+      width: Math.round(width * pixelRatio),
+      height: Math.round(height * pixelRatio),
+      orientation: viewportWidth <= 650 ? "mobile" : "desktop"
+    };
   } finally {
     if (originalStyle === null) node.removeAttribute("style");
     else node.setAttribute("style", originalStyle);
@@ -3969,13 +3925,6 @@ async function captureReportJpg(r, options = {}) {
       if (originalReportStyle === null) reportContent.removeAttribute("style");
       else reportContent.setAttribute("style", originalReportStyle);
     }
-
-    if (metricsGrid) {
-      if (originalMetricsGridStyle === null) metricsGrid.removeAttribute("style");
-      else metricsGrid.setAttribute("style", originalMetricsGridStyle);
-    }
-    exportLayoutStyle.remove();
-    if (reportContent) reportContent.className = originalReportClass;
   }
 }
 
