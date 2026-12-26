@@ -4121,50 +4121,37 @@ async function exportPdf(r) {
   }
 }
 
-async function exportJpg(r, orientation = "auto") {
+async function exportJpg(r) {
   try {
     if (!r?.id) {
       setNotice("No se pudo identificar el informe para generar el JPG.");
       return;
     }
-
-    const selectedOrientation = orientation === "auto"
-      ? ((window.visualViewport?.width || window.innerWidth || 390) <= 650 ? "mobile" : "desktop")
-      : orientation;
-    const { dataUrl } = await captureReportJpg(r, { orientation: selectedOrientation });
-
+    // Una sola opción JPG: detectar automáticamente teléfono o computadora.
+    const viewportWidth = Math.floor(
+      window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 390
+    );
+    const isPhone = viewportWidth <= 650;
+    const orientation = isPhone ? "mobile" : "desktop";
+    const { dataUrl } = await captureReportJpg(r, { orientation });
     const response = await fetch(dataUrl);
     const blob = await response.blob();
-
-    if (!blob.size) {
-      throw new Error("La imagen generada está vacía.");
-    }
+    if (!blob.size) throw new Error("La imagen generada está vacía.");
 
     const objectUrl = URL.createObjectURL(blob);
     const a = document.createElement("a");
-
     a.href = objectUrl;
-    a.download =
-      `adecoagro-${r.report_date}-turno-${r.work_shift || "sin-turno"}.jpg`;
-
+    a.download = `adecoagro-${r.report_date}-turno-${r.work_shift || "sin-turno"}.jpg`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-
-    window.setTimeout(() => {
-      URL.revokeObjectURL(objectUrl);
-    }, 3000);
-
-    setNotice(selectedOrientation === "mobile"
-      ? "JPG móvil generado a 1080 px de ancho, con altura proporcional."
-      : "JPG PC generado a 1920 px de ancho, con altura proporcional.");
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 3000);
+    setNotice(isPhone
+      ? "JPG generado automáticamente para teléfono, ajustado al ancho del dispositivo."
+      : "JPG generado automáticamente para computadora, ajustado al ancho de pantalla.");
   } catch (error) {
     console.error("Error al generar JPG:", error);
-
-    setNotice(
-      "No se pudo generar el JPG: " +
-      (error?.message || "Error desconocido")
-    );
+    setNotice("No se pudo generar el JPG: " + (error?.message || "Error desconocido"));
   }
 }
 
@@ -5039,12 +5026,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                             PDF
                           </button>
 
-                          <button className="secondary" onClick={() => exportJpg(r, "desktop")}>
-                            JPG PC ancho completo
-                          </button>
-                          <button className="secondary" onClick={() => exportJpg(r, "mobile")}>
-                            JPG móvil ancho completo
-                          </button>
+                          <button className="secondary" onClick={() => exportJpg(r)}>Generar JPG</button>
 
                           <button
                             className="secondary"
