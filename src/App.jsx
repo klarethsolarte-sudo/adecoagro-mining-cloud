@@ -3863,6 +3863,7 @@ async function captureReportJpg(r, options = {}) {
       padding: "0",
       transform: "none",
       overflow: "visible",
+      overflowX: "hidden",
       boxSizing: "border-box",
       background: "#ffffff",
       zIndex: "-1"
@@ -3919,12 +3920,13 @@ async function captureReportJpg(r, options = {}) {
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
 
-    const width = Math.ceil(Math.max(
-      node.scrollWidth,
-      node.getBoundingClientRect().width
-    ));
+    // La anchura de salida debe ser la anchura disponible del dispositivo.
+    // No usar scrollWidth: un único elemento interno desbordado puede inflar
+    // toda la imagen y volverla más ancha que la pantalla.
+    const width = Math.ceil(captureWidth);
     const height = Math.ceil(Math.max(
       node.scrollHeight,
+      reportContent?.scrollHeight || 0,
       node.getBoundingClientRect().height
     ));
 
