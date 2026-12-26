@@ -3829,6 +3829,40 @@ async function captureReportJpg(r, options = {}) {
   const responsiveNodes = Array.from(node.querySelectorAll(
     ".report-metrics-grid, .report-panels-grid, .container-summary-grid, .operational-report header"
   )).map(element => ({ element, style: element.getAttribute("style") }));
+  const compactStyle = document.createElement("style");
+  compactStyle.textContent = `
+    .operational-report { padding: 7px !important; font-size: 9px !important; line-height: 1.12 !important; }
+    .operational-report header { gap: 4px !important; padding: 2px 0 5px !important; }
+    .operational-report header > div:first-child img { width: 30px !important; height: 30px !important; flex-basis: 30px !important; }
+    .operational-report header > div:first-child { gap: 5px !important; }
+    .operational-report header > div:nth-child(2) { padding: 4px 5px !important; border-radius: 5px !important; }
+    .operational-report header > div:nth-child(3) { padding: 4px 5px !important; border-radius: 5px !important; }
+    .operational-report header > div:nth-child(2) div:first-child { font-size: 9px !important; }
+    .operational-report header > div:nth-child(2) div:nth-child(2) { display:none !important; }
+    .operational-report header > div:nth-child(3) strong { font-size: 11px !important; }
+    .operational-report section { margin-top: 3px !important; margin-bottom: 3px !important; }
+    .operational-report section[style] { padding: 4px 6px !important; border-radius: 5px !important; }
+    .operational-report section > div:first-child { font-size: 8px !important; margin-bottom: 3px !important; }
+    .operational-report section > div:nth-child(2) { font-size: 8px !important; line-height: 1.15 !important; }
+    .report-metrics-grid { gap: 3px !important; }
+    .report-metrics-grid > * { min-height: 0 !important; padding: 4px 2px !important; border-radius: 5px !important; }
+    .report-metrics-grid > * > div:first-child { font-size: 10px !important; margin-bottom: 2px !important; }
+    .report-metrics-grid > * > div:nth-child(2) { font-size: 7px !important; min-height: 0 !important; line-height: 1.05 !important; }
+    .report-metrics-grid > * > div:nth-child(3) { font-size: 11px !important; line-height: 1.05 !important; }
+    .report-panels-grid { gap: 4px !important; margin-top: 4px !important; }
+    .report-panels-grid > section { border-radius: 5px !important; box-shadow: none !important; }
+    .report-panels-grid > section > div:first-child { min-height: 0 !important; padding: 4px 5px !important; font-size: 8px !important; gap: 4px !important; }
+    .report-panels-grid > section > div:first-child span { width: 15px !important; height: 15px !important; flex-basis: 15px !important; font-size: 9px !important; }
+    .report-panels-grid > section > div:nth-child(2) { padding: 4px !important; font-size: 7px !important; line-height: 1.12 !important; }
+    .report-panels-grid > section > div:nth-child(2) * { line-height: 1.12 !important; }
+    .report-panels-grid img { height: 35px !important; }
+    .container-summary-grid { gap: 3px !important; }
+    .container-summary-grid > div:first-child { min-height: 35px !important; }
+    .container-summary-grid > div:first-child img { height: 35px !important; }
+    .operational-report p, .operational-report li, .operational-report footer { font-size: 7px !important; line-height: 1.12 !important; margin-top: 2px !important; margin-bottom: 2px !important; }
+    .operational-report footer { margin-top: 4px !important; padding-top: 3px !important; }
+  `;
+  node.appendChild(compactStyle);
 
   // Usar el ancho útil real del dispositivo, reservando un margen lateral
   // pequeño para que el informe nunca exceda la pantalla.
@@ -3887,7 +3921,7 @@ async function captureReportJpg(r, options = {}) {
       if (element.matches(".report-metrics-grid")) {
         element.style.setProperty(
           "grid-template-columns",
-          isPhone ? "repeat(2,minmax(0,1fr))" :
+          isPhone ? "repeat(3,minmax(0,1fr))" :
             isTablet ? "repeat(3,minmax(0,1fr))" :
               "repeat(5,minmax(0,1fr))",
           "important"
@@ -3895,7 +3929,7 @@ async function captureReportJpg(r, options = {}) {
       } else if (element.matches(".report-panels-grid")) {
         element.style.setProperty(
           "grid-template-columns",
-          isPhone ? "minmax(0,1fr)" : "repeat(2,minmax(0,1fr))",
+          "repeat(2,minmax(0,1fr))",
           "important"
         );
       } else if (element.matches(".container-summary-grid")) {
@@ -3965,6 +3999,7 @@ async function captureReportJpg(r, options = {}) {
       orientation: viewportWidth <= 650 ? "mobile" : "desktop"
     };
   } finally {
+    compactStyle.remove();
     if (originalStyle === null) node.removeAttribute("style");
     else node.setAttribute("style", originalStyle);
 
