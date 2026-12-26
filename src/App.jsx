@@ -3768,11 +3768,9 @@ async function captureReportJpg(r) {
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // La captura debe usar el ancho real disponible en el dispositivo.
-  // En móvil refluye a una columna compacta; en tablet/desktop aprovecha
-  // el espacio disponible sin crear una imagen excesivamente ancha.
-  const viewportWidth = Math.max(320, window.innerWidth || 850);
-  const captureWidth = Math.max(304, Math.min(viewportWidth - 16, 1100));
+  // Ancho maestro uniforme: el archivo exportado conserva la misma
+  // composición en teléfonos y computadoras; el visor lo adapta a pantalla.
+  const captureWidth = 850;
 
   try {
     Object.assign(node.style, {
@@ -3839,9 +3837,9 @@ async function captureReportJpg(r) {
       backgroundColor: "#ffffff",
       width,
       height,
-      canvasWidth: width * 1.5,
-      canvasHeight: height * 1.5,
-      pixelRatio: 1.5,
+      canvasWidth: width * 2,
+      canvasHeight: height * 2,
+      pixelRatio: 2,
       cacheBust: true,
       style: {
         position: "relative",
@@ -4278,6 +4276,19 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
 
 {sharedId ? (
   <section className="panel public-report-view" style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", margin: "8px auto", padding: "clamp(4px, 1.2vw, 12px)", overflow: "hidden" }}>
+    <style>{`
+      .public-report-view, .public-report-view * { box-sizing: border-box; }
+      .public-report-view .operational-report { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+      .public-report-view .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+      .public-report-view .report-panels-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important; }
+      .public-report-view img { max-width: 100%; height: auto; }
+      @media (max-width: 650px) {
+        .public-report-view { padding: 4px !important; }
+        .public-report-view .report-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        .public-report-view .report-panels-grid { grid-template-columns: minmax(0, 1fr) !important; }
+        .public-report-view .operational-report { padding: 8px !important; border-width: 2px !important; }
+      }
+    `}</style>
     {publicReportLoading ? (
       <p>Carregando relatório...</p>
     ) : publicReport ? (
