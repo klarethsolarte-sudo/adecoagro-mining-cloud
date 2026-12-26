@@ -3841,8 +3841,8 @@ async function captureReportJpg(r, options = {}) {
 
 
 async function fitReportImageToScreen(dataUrl) {
-  // Versão compacta do JPG: a página inteira cabe na área visível do celular,
-  // sem cortar nem deformar o conteúdo. O PDF continua paginado e legível.
+  // Ajustar siempre al ancho completo de la pantalla y conservar la proporción.
+  // La altura queda natural para mantener el texto legible.
   const image = new Image();
   image.src = dataUrl;
   await new Promise((resolve, reject) => {
@@ -3854,33 +3854,20 @@ async function fitReportImageToScreen(dataUrl) {
     320,
     Math.floor(window.visualViewport?.width || window.innerWidth || 390)
   );
-  const screenHeight = Math.max(
-    240,
-    Math.floor(window.visualViewport?.height || window.innerHeight || 600)
-  );
   const scaleFactor = 2;
   const canvas = document.createElement("canvas");
   canvas.width = screenWidth * scaleFactor;
-  canvas.height = screenHeight * scaleFactor;
+
+  const scale = canvas.width / image.naturalWidth;
+  const drawWidth = canvas.width;
+  const drawHeight = Math.ceil(image.naturalHeight * scale);
+  canvas.height = drawHeight;
 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No se pudo preparar el JPG.");
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const scale = Math.min(
-    canvas.width / image.naturalWidth,
-    canvas.height / image.naturalHeight
-  );
-  const drawWidth = image.naturalWidth * scale;
-  const drawHeight = image.naturalHeight * scale;
-  context.drawImage(
-    image,
-    (canvas.width - drawWidth) / 2,
-    (canvas.height - drawHeight) / 2,
-    drawWidth,
-    drawHeight
-  );
+  context.drawImage(image, 0, 0, drawWidth, drawHeight);
 
   return canvas.toDataURL("image/jpeg", 0.94);
 }
