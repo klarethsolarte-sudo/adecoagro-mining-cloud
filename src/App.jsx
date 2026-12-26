@@ -3765,19 +3765,25 @@ async function captureReportJpg(r) {
 
   // Guardar los estilos originales.
   const originalStyle = node.getAttribute("style");
+  const reportContent = node.querySelector(".operational-report");
+  const originalReportStyle = reportContent?.getAttribute("style") ?? null;
+
+  // La captura debe usar el ancho real disponible en el dispositivo.
+  // En móvil refluye a una columna compacta; en tablet/desktop aprovecha
+  // el espacio disponible sin crear una imagen excesivamente ancha.
+  const viewportWidth = Math.max(320, window.innerWidth || 850);
+  const captureWidth = Math.max(304, Math.min(viewportWidth - 16, 1100));
 
   try {
-    // Colocar temporalmente el informe en el origen
-    // para evitar desplazamientos durante la captura.
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: "720px",
-      minWidth: "720px",
-      maxWidth: "720px",
+      width: `${captureWidth}px`,
+      minWidth: `${captureWidth}px`,
+      maxWidth: `${captureWidth}px`,
       height: "auto",
       minHeight: "1px",
       margin: "0",
@@ -3788,14 +3794,14 @@ async function captureReportJpg(r) {
       zIndex: "-1"
     });
 
-    // Ajustar el informe interior si existe.
-    const reportContent = node.querySelector(".report");
-
+    // Sobrescrever também o limite máximo do relatório interno (850px),
+    // para que ele acompanhe a largura calculada para o dispositivo.
     if (reportContent) {
       Object.assign(reportContent.style, {
-        width: "720px",
-        minWidth: "720px",
-        maxWidth: "720px",
+        display: "block",
+        width: `${captureWidth}px`,
+        minWidth: "0",
+        maxWidth: `${captureWidth}px`,
         margin: "0",
         transform: "none",
         boxSizing: "border-box"
@@ -3854,11 +3860,19 @@ async function captureReportJpg(r) {
     };
 
   } finally {
-    // Restaurar los estilos originales.
+    // Restaurar os estilos originais para não alterar a visualização normal.
     if (originalStyle === null) {
       node.removeAttribute("style");
     } else {
       node.setAttribute("style", originalStyle);
+    }
+
+    if (reportContent) {
+      if (originalReportStyle === null) {
+        reportContent.removeAttribute("style");
+      } else {
+        reportContent.setAttribute("style", originalReportStyle);
+      }
     }
   }
 }
@@ -5340,9 +5354,9 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     position: "fixed",
     left: "0px",
     top: "0px",
-    width: "720px",
-    minWidth: "720px",
-    maxWidth: "720px",
+    width: "min(calc(100vw - 16px), 1100px)",
+    minWidth: "0",
+    maxWidth: "1100px",
     height: "auto",
     minHeight: "1px",
     margin: "0",
