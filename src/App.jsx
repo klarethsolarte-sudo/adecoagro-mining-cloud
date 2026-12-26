@@ -3934,7 +3934,7 @@ async function captureReportJpg(r, options = {}) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    const dataUrl = await toJpeg(node, {
+    const capturedDataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
@@ -3954,10 +3954,14 @@ async function captureReportJpg(r, options = {}) {
       }
     });
 
+    // Comprimir proporcionalmente el informe completo dentro de una sola
+    // pantalla, sin recortar datos ni deformar la proporción.
+    const fitted = await fitReportImageToScreen(capturedDataUrl);
+
     return {
-      dataUrl,
-      width: Math.round(width * pixelRatio),
-      height: Math.round(height * pixelRatio),
+      dataUrl: fitted.dataUrl,
+      width: fitted.width,
+      height: fitted.height,
       orientation: viewportWidth <= 650 ? "mobile" : "desktop"
     };
   } finally {
@@ -3978,8 +3982,6 @@ async function captureReportJpg(r, options = {}) {
 
 
 async function fitReportImageToScreen(dataUrl) {
-  // Ajustar siempre al ancho completo de la pantalla y conservar la proporción.
-  // La altura queda natural para mantener el texto legible.
   const image = new Image();
   image.src = dataUrl;
   await new Promise((resolve, reject) => {
@@ -3987,26 +3989,46 @@ async function fitReportImageToScreen(dataUrl) {
     image.onerror = () => reject(new Error("No se pudo ajustar la imagen."));
   });
 
-  const screenWidth = Math.max(
+  const viewportWidth = Math.max(
     320,
-    Math.floor(window.visualViewport?.width || window.innerWidth || 390)
+    Math.floor(window.visualViewport?.width || document.documentElement.clientWidth || window.innerWidth || 390)
   );
+  const viewportHeight = Math.max(
+    320,
+    Math.floor(window.visualViewport?.height || document.documentElement.clientHeight || window.innerHeight || 800)
+  );
+
+  // Márgenes pequeños para evitar que el visor o los controles del dispositivo
+  // oculten los bordes. La imagen conserva su proporción original.
+  const outputWidth = Math.max(288, Math.floor(viewportWidth - 16));
+  const outputHeight = Math.max(288, Math.floor(viewportHeight - 24));
   const scaleFactor = 2;
   const canvas = document.createElement("canvas");
-  canvas.width = screenWidth * scaleFactor;
-
-  const scale = canvas.width / image.naturalWidth;
-  const drawWidth = canvas.width;
-  const drawHeight = Math.ceil(image.naturalHeight * scale);
-  canvas.height = drawHeight;
+  canvas.width = outputWidth * scaleFactor;
+  canvas.height = outputHeight * scaleFactor;
 
   const context = canvas.getContext("2d");
   if (!context) throw new Error("No se pudo preparar el JPG.");
+
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, drawWidth, drawHeight);
 
-  return canvas.toDataURL("image/jpeg", 0.94);
+  const scale = Math.min(
+    canvas.width / image.naturalWidth,
+    canvas.height / image.naturalHeight
+  );
+  const drawWidth = Math.max(1, Math.round(image.naturalWidth * scale));
+  const drawHeight = Math.max(1, Math.round(image.naturalHeight * scale));
+  const x = Math.round((canvas.width - drawWidth) / 2);
+  const y = Math.round((canvas.height - drawHeight) / 2);
+
+  context.drawImage(image, x, y, drawWidth, drawHeight);
+
+  return {
+    dataUrl: canvas.toDataURL("image/jpeg", 0.94),
+    width: canvas.width,
+    height: canvas.height
+  };
 }
 
 async function generateQR(r) {
