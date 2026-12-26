@@ -3754,9 +3754,18 @@ async function captureReportJpg(r, options = {}) {
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // Captura maestra fija para preservar el diseño original del informe.
-  // La adaptación al teléfono/PC se realiza al visualizar, no deformando la imagen.
-  const captureWidth = 850;
+  // Capturar con el ancho real disponible: teléfono en móvil y hasta 1100 px en PC.
+  // Así JPG, PDF y la vista enlazada por QR parten de la misma composición adaptable.
+  const viewportWidth = Math.floor(
+    window.visualViewport?.width || window.innerWidth || 390
+  );
+  const captureWidth = Math.max(
+    320,
+    Math.min(1100, viewportWidth - (viewportWidth <= 650 ? 12 : 32))
+  );
+  const compactCapture = captureWidth <= 650;
+  const metricsGrid = node.querySelector(".report-metrics-grid");
+  const originalMetricsGridStyle = metricsGrid?.getAttribute("style") ?? null;
 
   try {
     Object.assign(node.style, {
@@ -3785,9 +3794,17 @@ async function captureReportJpg(r, options = {}) {
         minWidth: "0",
         maxWidth: `${captureWidth}px`,
         margin: "0",
+        padding: compactCapture ? "10px" : "clamp(12px,2.5vw,24px)",
         transform: "none",
         boxSizing: "border-box"
       });
+    }
+
+    if (metricsGrid) {
+      metricsGrid.style.gridTemplateColumns = compactCapture
+        ? "repeat(2,minmax(0,1fr))"
+        : "repeat(5,minmax(0,1fr))";
+      metricsGrid.style.gap = compactCapture ? "5px" : "8px";
     }
 
     await new Promise(resolve =>
@@ -3835,6 +3852,11 @@ async function captureReportJpg(r, options = {}) {
     if (reportContent) {
       if (originalReportStyle === null) reportContent.removeAttribute("style");
       else reportContent.setAttribute("style", originalReportStyle);
+    }
+
+    if (metricsGrid) {
+      if (originalMetricsGridStyle === null) metricsGrid.removeAttribute("style");
+      else metricsGrid.setAttribute("style", originalMetricsGridStyle);
     }
   }
 }
