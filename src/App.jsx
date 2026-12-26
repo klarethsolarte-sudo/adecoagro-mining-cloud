@@ -3866,19 +3866,19 @@ async function generateQR(r) {
     setQrImage("");
     setPublicReportUrl("");
 
-    // El QR abre el informe guardado dentro de ADECOAGRO.
-    // No depende de subir otra copia JPG al Storage ni de permisos del bucket.
+    // El QR contiene únicamente el enlace a la copia pública de visualización
+    // de ESTE informe. La página pública consulta un único registro mediante RPC.
     const reportUrl = new URL("/", window.location.origin);
     reportUrl.searchParams.set("report", String(r.id));
 
-    const image = await QRCode.toDataURL(reportUrl.toString(), {
-      width: 420,
-      margin: 3,
+    const image = await QRCode.toDataURL(reportUrl.href, {
+      width: 480,
+      margin: 4,
       errorCorrectionLevel: "H",
       type: "image/png"
     });
 
-    setPublicReportUrl(reportUrl.toString());
+    setPublicReportUrl(reportUrl.href);
     setQrImage(image);
   } catch (error) {
     console.error("Error al generar el QR:", error);
@@ -5449,7 +5449,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
             />
 
             <p>
-              Escanea el código QR para abrir este informe guardado en ADECOAGRO. Es posible que debas iniciar sesión para verlo.
+              Escanea el código para abrir una copia de este informe en modo de solo visualización. No necesitas iniciar sesión.
             </p>
 
             <button
@@ -5457,7 +5457,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
               onClick={() => shareQRJpg(qrReport)}
               disabled={sharingQR}
             >
-              {sharingQR ? "Preparando imagen..." : "Compartir QR en JPG"}
+              {sharingQR ? "Preparando imagen..." : "Compartir código QR"}
             </button>
 
             {publicReportUrl && (
