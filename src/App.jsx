@@ -3754,16 +3754,9 @@ async function captureReportJpg(r, options = {}) {
   const reportContent = node.querySelector(".operational-report");
   const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
-  // JPG para móvil: usar el ancho real disponible, en vez de forzar 850 px.
-  // PDF conserva su ancho maestro para mantener buena calidad de impresión.
-  const fitDevice = options.fitDevice !== false;
-  const viewportWidth = Math.max(
-    320,
-    Math.floor((window.visualViewport?.width || window.innerWidth || 390) - 20)
-  );
-  const captureWidth = fitDevice
-    ? Math.min(850, viewportWidth)
-    : 850;
+  // Captura maestra fija para preservar el diseño original del informe.
+  // La adaptación al teléfono/PC se realiza al visualizar, no deformando la imagen.
+  const captureWidth = 850;
 
   try {
     Object.assign(node.style, {
@@ -3814,7 +3807,7 @@ async function captureReportJpg(r, options = {}) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    const pixelRatio = fitDevice ? 2 : 2;
+    const pixelRatio = 3;
     const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
@@ -3933,7 +3926,7 @@ async function shareQRJpg(r) {
 
   try {
     // Utilizar la captura maestra del informe
-    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = await fitReportImageToScreen(originalDataUrl);
+    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = originalDataUrl;
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
