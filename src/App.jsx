@@ -3092,7 +3092,7 @@ const colors = {
       )}
 
 
-      <style>{\`
+      <style>{`
         .operational-report, .operational-report * { box-sizing: border-box; }
         .operational-report { width:100% !important; max-width:100% !important; overflow:hidden; }
         .report-metrics-grid > * { min-width:0; }
@@ -3110,7 +3110,7 @@ const colors = {
           .report-panels-grid { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
           .report-metrics-grid { grid-template-columns:repeat(5,minmax(0,1fr)) !important; }
         }
-      \`}</style>
+      `}</style>
 \n      {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
         style={{
