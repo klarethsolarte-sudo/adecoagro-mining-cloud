@@ -3184,3 +3184,15 @@ footer { color: #718078; padding: 20px 10px; }
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+/* Indicadores: cinco cartões alinhados em uma linha no desktop. */
+@media (min-width: 901px) {
+  .operational-report .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 900px) {
+  .operational-report .report-metrics-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 600px) {
+  .operational-report .report-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .operational-report .report-panels-grid, .operational-report .container-summary-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
