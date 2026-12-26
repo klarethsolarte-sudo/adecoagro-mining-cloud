@@ -4226,7 +4226,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
   }
 
   return (
-   <main className={`app-layout ${session ? "authenticated" : "unauthenticated login-page"}`}>
+   <main className={`app-layout ${sharedId ? "shared-report-layout" : session ? "authenticated" : "unauthenticated login-page"}`}>
       <header>
         <div className="brand-area">
           <img
