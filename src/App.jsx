@@ -1032,6 +1032,8 @@ export default function App() {
   const [savingReport, setSavingReport] = useState(false);
 
   const [qrReport, setQrReport] = useState(null);
+  const [publicReport, setPublicReport] = useState(null);
+  const [publicReportLoading, setPublicReportLoading] = useState(false);
   const [qrImage, setQrImage] = useState("");
   const [publicReportUrl, setPublicReportUrl] = useState("");
   const [savedReport, setSavedReport] = useState(null);
@@ -1342,6 +1344,39 @@ useEffect(() => {
       setActiveSection("history");
     }
   }, []);
+
+  // A leitura pública do QR usa uma função RPC restrita ao ID do relatório.
+  // Não exige sessão e não concede leitura pública da tabela inteira.
+  useEffect(() => {
+    if (!sharedId) return;
+
+    let active = true;
+    setPublicReportLoading(true);
+
+    async function loadPublicReport() {
+      const { data, error } = await supabase.rpc("get_public_daily_report", {
+        p_report_id: sharedId
+      });
+
+      if (!active) return;
+
+      if (error || !data) {
+        setPublicReport(null);
+        setNotice(error?.message || t.reportNotFound);
+      } else {
+        setPublicReport(data);
+        setReports([data]);
+      }
+
+      setPublicReportLoading(false);
+    }
+
+    loadPublicReport();
+
+    return () => {
+      active = false;
+    };
+  }, [sharedId]);
 
 
 
@@ -4220,7 +4255,20 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
         </div>
       </header>
 
-{!session ? (
+{sharedId ? (
+  <section className="panel public-report-view" style={{ width: "100%", maxWidth: 1100, margin: "24px auto" }}>
+    {publicReportLoading ? (
+      <p>Carregando relatório...</p>
+    ) : publicReport ? (
+      <>
+        <h2>ADECOAGRO MINING CLOUD · Relatório operacional</h2>
+        {renderReport(publicReport)}
+      </>
+    ) : (
+      <p>{notice || t.reportNotFound}</p>
+    )}
+  </section>
+) : !session ? (
  
 <div className="login-screen">
   <section className="login-panel">
