@@ -3926,7 +3926,8 @@ async function shareQRJpg(r) {
 
   try {
     // Utilizar la captura maestra del informe
-    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = originalDataUrl;
+    const { dataUrl: originalDataUrl } = await captureReportJpg(r);
+    const dataUrl = originalDataUrl;
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
@@ -4068,7 +4069,8 @@ async function exportJpg(r) {
     }
 
     // Captura maestra compartida por JPG, PDF y QR
-    const { dataUrl: originalDataUrl } = await captureReportJpg(r);\n    const dataUrl = await fitReportImageToScreen(originalDataUrl);
+    const { dataUrl: originalDataUrl } = await captureReportJpg(r);
+    const dataUrl = await originalDataUrl;
 
     const response = await fetch(dataUrl);
     const blob = await response.blob();
