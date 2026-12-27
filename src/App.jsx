@@ -3716,58 +3716,49 @@ const colors = {
 
 
 async function captureReportJpg(r) {
-  if (!r?.id) {
-    throw new Error("No se identificó el informe.");
-  }
+  if (!r?.id) throw new Error("No se identificó el informe.");
 
   await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
-    )
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
   );
 
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
 
-  if (!node) {
-    throw new Error("No se encontró el informe para capturar.");
-  }
+  if (!node) throw new Error("No se encontró el informe para capturar.");
 
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
+  if (document.fonts?.ready) await document.fonts.ready;
 
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
-      img.decode
-        ? img.decode().catch(() => {})
-        : Promise.resolve()
-    )
-  );
-
-  await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
+      img.decode ? img.decode().catch(() => {}) : Promise.resolve()
     )
   );
 
   const originalStyle = node.getAttribute("style");
   const reportContent = node.querySelector(".report");
   const originalReportStyle = reportContent?.getAttribute("style");
+  const reportArtwork = node.querySelector('[id^="report-"]');
+  const originalArtworkStyle = reportArtwork?.getAttribute("style");
+
+  // En teléfonos usar el ancho real disponible; en PC conservar el
+  // formato horizontal amplio. La altura siempre queda proporcional.
+  const isPhone = window.matchMedia("(max-width: 750px)").matches;
+  const captureWidth = isPhone
+    ? Math.max(320, Math.floor(document.documentElement.clientWidth - 20))
+    : 1000;
 
   try {
-    // Plantilla maestra horizontal: mismo ancho para JPG, PDF y QR.
-    // Evita depender del ancho reducido de la pantalla del teléfono.
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: "1000px",
-      minWidth: "1000px",
-      maxWidth: "1000px",
+      width: `${captureWidth}px`,
+      minWidth: `${captureWidth}px`,
+      maxWidth: `${captureWidth}px`,
       height: "auto",
       minHeight: "1px",
       margin: "0",
@@ -3781,19 +3772,29 @@ async function captureReportJpg(r) {
 
     if (reportContent) {
       Object.assign(reportContent.style, {
-        width: "1000px",
-        minWidth: "1000px",
-        maxWidth: "1000px",
+        width: `${captureWidth}px`,
+        minWidth: `${captureWidth}px`,
+        maxWidth: `${captureWidth}px`,
         margin: "0",
         transform: "none",
         boxSizing: "border-box"
       });
     }
 
+    // Sobrescribir también el límite CSS de 850px que dejaba
+    // márgenes vacíos y estrechaba el informe en la captura móvil.
+    if (reportArtwork) {
+      reportArtwork.style.setProperty("width", `${captureWidth}px`, "important");
+      reportArtwork.style.setProperty("min-width", "0", "important");
+      reportArtwork.style.setProperty("max-width", `${captureWidth}px`, "important");
+      reportArtwork.style.setProperty("margin-left", "0", "important");
+      reportArtwork.style.setProperty("margin-right", "0", "important");
+      reportArtwork.style.setProperty("box-sizing", "border-box", "important");
+      reportArtwork.style.setProperty("transform", "none", "important");
+    }
+
     await new Promise(resolve =>
-      requestAnimationFrame(() =>
-        requestAnimationFrame(resolve)
-      )
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
 
     const width = Math.ceil(Math.max(
@@ -3809,8 +3810,6 @@ async function captureReportJpg(r) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    // No combinar canvasWidth/canvasHeight con pixelRatio:
-    // eso aplicaba dos escalas y podía deformar o sobredimensionar la captura.
     const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
@@ -3830,18 +3829,17 @@ async function captureReportJpg(r) {
 
     return { dataUrl, width, height };
   } finally {
-    if (originalStyle === null) {
-      node.removeAttribute("style");
-    } else {
-      node.setAttribute("style", originalStyle);
-    }
+    if (originalStyle === null) node.removeAttribute("style");
+    else node.setAttribute("style", originalStyle);
 
     if (reportContent) {
-      if (originalReportStyle === null) {
-        reportContent.removeAttribute("style");
-      } else {
-        reportContent.setAttribute("style", originalReportStyle);
-      }
+      if (originalReportStyle === null) reportContent.removeAttribute("style");
+      else reportContent.setAttribute("style", originalReportStyle);
+    }
+
+    if (reportArtwork) {
+      if (originalArtworkStyle === null) reportArtwork.removeAttribute("style");
+      else reportArtwork.setAttribute("style", originalArtworkStyle);
     }
   }
 }
