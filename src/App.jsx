@@ -2900,7 +2900,7 @@ const colors = {
 
   const panel = (title, content, icon = "") => (
     <section
-      className={`report-panel ${title === "Geradores" ? "report-panel-generators" : title === "Ocorrências e Manutenção" ? "report-panel-maintenance" : ""}`}
+      className={`report-panel ${title === "Geradores" ? "report-panel-generators" : title === "Ocorrências e Manutenção" ? "report-panel-maintenance" : title === "Consumo de Energia" ? "report-panel-energy" : title === "Instruções da Supervisão" ? "report-panel-supervisor" : ""}`}
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 13,
