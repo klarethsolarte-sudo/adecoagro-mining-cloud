@@ -2881,3 +2881,93 @@ footer { color: #718078; padding: 20px 10px; }
 }
 .report-export-stage .report-metric > div:last-child { font-size: 24px !important; }
 .report-export-stage .report-layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
+
+
+/* Ajuste final de lectura móvil: evita comprimir cinco tarjetas en una sola fila.
+   El escenario de exportación mantiene explícitamente sus cinco columnas a 850 px. */
+@media (max-width: 700px) {
+  .report-document {
+    padding: 10px !important;
+    border-radius: 10px;
+  }
+
+  .report-document-header {
+    gap: 7px !important;
+    padding: 7px 2px 9px !important;
+  }
+
+  .report-document-header > div:nth-child(2) {
+    padding: 7px 9px !important;
+  }
+
+  .report-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .report-metric {
+    min-height: 78px !important;
+    padding: 7px 5px !important;
+    border-radius: 8px;
+  }
+
+  .report-metric > div:first-child {
+    font-size: 16px !important;
+    margin-bottom: 2px !important;
+  }
+
+  .report-metric > div:nth-child(2) {
+    min-height: 26px !important;
+    font-size: 9px !important;
+    line-height: 1.15 !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .report-metric > div:last-child {
+    font-size: 15px !important;
+    line-height: 1.1 !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .report-layout-grid {
+    gap: 8px !important;
+    margin-top: 10px !important;
+  }
+
+  .report-document p,
+  .report-document strong,
+  .report-document span {
+    overflow-wrap: break-word;
+  }
+}
+
+@media (max-width: 390px) {
+  .report-document {
+    padding: 8px !important;
+  }
+
+  .report-metrics-grid {
+    gap: 4px !important;
+  }
+
+  .report-metric {
+    min-height: 74px !important;
+    padding: 6px 3px !important;
+  }
+
+  .report-metric > div:first-child {
+    font-size: 14px !important;
+  }
+
+  .report-metric > div:nth-child(2) {
+    font-size: 8px !important;
+  }
+
+  .report-metric > div:last-child {
+    font-size: 13px !important;
+  }
+
+  .report-layout-grid {
+    gap: 6px !important;
+  }
+}
