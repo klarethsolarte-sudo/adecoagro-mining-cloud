@@ -3033,6 +3033,7 @@ const colors = {
   return (
     <div
       id={`report-${r.id}`}
+      className="operational-report"
       key={r.id}
       style={{
         ...reportStyles.container,
@@ -3713,7 +3714,7 @@ const colors = {
 }
 
 
-async function captureReportJpg(r) {
+async function captureReportJpg(r, { layout = "screen" } = {}) {
   if (!r?.id) throw new Error("No se identificó el informe.");
 
   await new Promise(resolve =>
@@ -3738,19 +3739,25 @@ async function captureReportJpg(r) {
   const reportArtwork = node.querySelector('[id^="report-"]');
   const originalArtworkStyle = reportArtwork?.getAttribute("style");
 
-  // Usar el mismo punto de quiebre que el CSS del informe.
-  // En móvil se captura el diseño móvil real; en tablet y PC se conserva
-  // el lienzo amplio de 850 px para evitar una composición de escritorio
-  // comprimida en anchos intermedios. El QR abre la versión HTML adaptable.
+  // JPG para compartir: composición del dispositivo actual.
+  // PDF para imprimir: lienzo fijo y legible, independiente del dispositivo.
   const viewportWidth = Math.floor(
     document.documentElement.clientWidth || window.innerWidth || 850
   );
+  const isPrintLayout = layout === "print";
   const isMobileViewport = window.matchMedia("(max-width: 600px)").matches;
-  const captureWidth = isMobileViewport
-    ? Math.max(320, Math.min(600, viewportWidth - 16))
-    : 850;
+  const captureWidth = isPrintLayout
+    ? 850
+    : isMobileViewport
+      ? Math.max(320, Math.min(600, viewportWidth - 16))
+      : 850;
+  const originalArtworkClass = reportArtwork?.getAttribute("class");
 
   try {
+    if (isPrintLayout && reportArtwork) {
+      reportArtwork.classList.add("report-print-layout");
+    }
+
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
@@ -3796,11 +3803,11 @@ async function captureReportJpg(r) {
     }
 
     const dataUrl = await toJpeg(node, {
-      quality: 0.96,
+      quality: isPrintLayout ? 0.98 : 0.96,
       backgroundColor: "#ffffff",
       width: captureWidth,
       height,
-      pixelRatio: 2,
+      pixelRatio: isPrintLayout ? 3 : 2,
       cacheBust: true,
       style: {
         position: "relative",
@@ -3825,6 +3832,9 @@ async function captureReportJpg(r) {
     if (reportArtwork) {
       if (originalArtworkStyle === null) reportArtwork.removeAttribute("style");
       else reportArtwork.setAttribute("style", originalArtworkStyle);
+
+      if (originalArtworkClass === null) reportArtwork.removeAttribute("class");
+      else reportArtwork.setAttribute("class", originalArtworkClass);
     }
   }
 }
@@ -3943,8 +3953,10 @@ async function exportPdf(r) {
       throw new Error("No se pudo identificar el informe.");
     }
 
-    // Obtener exactamente la misma imagen utilizada por JPG y QR
-    const { dataUrl, width, height } = await captureReportJpg(r);
+    // Captura de impresión independiente: lienzo fijo y mayor resolución.
+    const { dataUrl, width, height } = await captureReportJpg(r, {
+      layout: "print"
+    });
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
@@ -4211,45 +4223,32 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
         }}
       >
         <style>{`
-          html, body, #root { margin: 0; min-height: 100%; width: 100%; }
+          html, body, #root { margin: 0; min-height: 100%; width: 100%; overflow-x: hidden; }
           .public-report-page, .public-report-page * { box-sizing: border-box; }
-          .public-report-page .operational-report {
-            width: 100% !important;
-            max-width: 850px !important;
-            min-width: 0 !important;
-            margin: 0 auto !important;
-          }
+          .public-report-page { min-height: 100vh; width: 100%; overflow-x: hidden; overflow-y: auto; }
+          .public-report-page .operational-report { display: block !important; width: 100% !important; max-width: 1100px !important; min-width: 0 !important; margin: 0 auto !important; zoom: 1 !important; transform: none !important; }
           .public-report-page img { max-width: 100%; height: auto; }
           @media (max-width: 650px) {
-            html, body, #root { height:100% !important; min-height:0 !important; overflow:hidden !important; }
-            .public-report-page { height:100dvh !important; min-height:0 !important; padding:2px !important; overflow:hidden !important; display:flex !important; align-items:flex-start !important; justify-content:center !important; }
-            .public-report-page .operational-report { width:147% !important; max-width:none !important; min-width:0 !important; margin:0 !important; padding:5px !important; border-width:1px !important; border-radius:6px !important; box-shadow:none !important; zoom:.68; transform-origin:top center; flex:0 0 auto !important; }
-            .public-report-page .operational-report-header { gap:3px !important; padding:2px 0 4px !important; margin-bottom:3px !important; }
-            .public-report-page .operational-report-header>div:first-child img { width:30px !important; height:26px !important; flex-basis:30px !important; }
-            .public-report-page .operational-report-header>div:first-child>div>div:first-child { font-size:12px !important; }
-            .public-report-page .operational-report-header>div:first-child>div>div:nth-child(2) { font-size:8px !important; margin-top:1px !important; }
-            .public-report-page .operational-report-header>div:nth-child(2), .public-report-page .operational-report-header>div:last-child { padding:3px 4px !important; border-radius:4px !important; }
-            .public-report-page .operational-report-header>div:nth-child(2)>div:first-child { font-size:8px !important; }
-            .public-report-page .operational-report-header>div:nth-child(2)>div:nth-child(2) { display:none !important; }
-            .public-report-page .operational-report-header>div:last-child>strong { font-size:9px !important; }
-            .public-report-page .operational-report-header>div:last-child>div { font-size:7px !important; margin-top:1px !important; }
-            .public-report-page .report-metrics-grid { gap:2px !important; margin-top:3px !important; }
-            .public-report-page .report-metrics-grid>* { min-height:0 !important; padding:3px 2px !important; border-radius:4px !important; box-shadow:none !important; }
-            .public-report-page .report-metrics-grid>*>div:first-child { font-size:9px !important; margin-bottom:1px !important; }
-            .public-report-page .report-metrics-grid>*>div:nth-child(2) { min-height:0 !important; font-size:6px !important; line-height:1 !important; }
-            .public-report-page .report-metrics-grid>*>div:nth-child(3) { font-size:10px !important; margin-top:1px !important; }
-            .public-report-page .report-operations-grid { gap:3px !important; margin-top:4px !important; }
-            .public-report-page .report-panel>div:first-child { padding:4px 5px !important; font-size:8px !important; }
-            .public-report-page .report-panel>div:nth-child(2) { padding:4px !important; }
-            .public-report-page .report-panel-generators>div:nth-child(2)>div:first-child>div>div:first-child { font-size:14px !important; }
-            .public-report-page .report-panel-generators>div:nth-child(2)>div:nth-child(2)>div:nth-child(2) { font-size:16px !important; }
-            .public-report-page .operational-report section { margin-top:4px !important; margin-bottom:4px !important; padding:4px !important; }
-            .public-report-page .operational-report p, .public-report-page .operational-report li { margin:2px 0 !important; padding:3px !important; font-size:8px !important; line-height:1.15 !important; }
-            .public-report-page .operational-report img { max-height:54px !important; object-fit:cover !important; }
+            html, body, #root { min-height: 100% !important; height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; }
+            .public-report-page { min-height: 100dvh !important; height: auto !important; padding: 6px !important; overflow: visible !important; display: block !important; }
+            .public-report-page .operational-report { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 auto !important; padding: 8px !important; zoom: 1 !important; transform: none !important; border-width: 1px !important; border-radius: 8px !important; box-shadow: none !important; }
+            .public-report-page .operational-report-header { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap: 6px !important; }
+            .public-report-page .operational-report-header > div:first-child { grid-column: 1 / -1 !important; }
+            .public-report-page .report-metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 5px !important; }
+            .public-report-page .report-metrics-grid > * { min-height: 58px !important; padding: 7px !important; }
+            .public-report-page .report-metrics-grid > * > div:nth-child(2) { min-height: 0 !important; font-size: 9px !important; line-height: 1.2 !important; }
+            .public-report-page .report-metrics-grid > * > div:nth-child(3) { font-size: 15px !important; line-height: 1.2 !important; }
+            .public-report-page .report-operations-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 6px !important; }
+            .public-report-page .report-panel-energy, .public-report-page .report-panel-supervisor { grid-column: 1 / -1 !important; }
+            .public-report-page .report-panel > div:first-child { padding: 7px 8px !important; font-size: 10px !important; }
+            .public-report-page .report-panel > div:nth-child(2) { padding: 7px !important; }
+            .public-report-page .report-panel-energy > div:nth-child(2) > div > div { font-size: 11px !important; }
+            .public-report-page .report-panel-supervisor { overflow-wrap: anywhere !important; }
+            .public-report-page .operational-report section { margin-top: 6px !important; margin-bottom: 6px !important; }
+            .public-report-page .operational-report p, .public-report-page .operational-report li { font-size: 10px !important; line-height: 1.3 !important; overflow-wrap: anywhere !important; }
+            .public-report-page .operational-report img { max-height: 90px !important; object-fit: contain !important; }
           }
-          @media print {
-            .public-report-page { padding: 0 !important; background: #fff !important; }
-          }
+          @media print { .public-report-page { padding: 0 !important; background: #fff !important; overflow: visible !important; } .public-report-page .operational-report { max-width: 100% !important; box-shadow: none !important; } }
         `}</style>
         {publicReportLoading ? (
           <p style={{ textAlign: "center", padding: 24 }}>Carregando relatório...</p>
