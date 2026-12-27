@@ -3873,7 +3873,7 @@ async function generateQR(r) {
       cssParts.push(style.textContent || "");
     }
 
-    const safeCss = cssParts.join("\n").replace(/<\\/style/gi, "<\\/style");
+    const safeCss = cssParts.join("\n");
     const html = `<!doctype html>
 <html lang="pt-BR">
 <head>
