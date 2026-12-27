@@ -4361,35 +4361,64 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
   <section className="panel public-report-view" style={{ width: "100%", maxWidth: "100%", minWidth: 0, boxSizing: "border-box", margin: "8px auto", padding: "clamp(4px, 1.2vw, 12px)", overflow: "hidden" }}>
     <style>{`
       .public-report-view, .public-report-view * { box-sizing: border-box; }
-      .public-report-view .operational-report { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
-      .public-report-view .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-      .public-report-view .report-panels-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) !important; }
+      .public-report-view .operational-report {
+        display: block !important; width: 100% !important; max-width: 1100px !important;
+        min-width: 0 !important; margin: 0 auto !important; padding: clamp(8px,1.5vw,16px) !important;
+        overflow: hidden !important;
+      }
+      .public-report-view .operational-report-header {
+        grid-template-columns: minmax(0,1fr) minmax(0,1.05fr) auto !important;
+        gap: 8px !important; min-width: 0 !important;
+      }
+      .public-report-view .report-metrics-grid {
+        display: grid !important; grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+        gap: 5px !important; width: 100% !important;
+      }
+      .public-report-view .report-metrics-grid > * { min-width: 0 !important; }
+      .public-report-view .report-operations-grid {
+        display: grid !important; grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+        gap: 8px !important; width: 100% !important;
+      }
+      .public-report-view .report-panel { min-width: 0 !important; width: 100% !important; }
+      .public-report-view .report-panel-container,
+      .public-report-view .report-panel-energy,
+      .public-report-view .report-panel-supervisor { grid-column: 1 / -1 !important; }
+      .public-report-view .report-panel-generators,
+      .public-report-view .report-panel-maintenance { grid-column: span 1 !important; }
       .public-report-view img { max-width: 100%; height: auto; }
+      .public-report-view .report-panel-energy > div:nth-child(2) > div:first-child {
+        display: grid !important; grid-template-columns: repeat(4,minmax(0,1fr)) !important; gap: 5px !important;
+      }
       @media (max-width: 650px) {
         .public-report-view { padding: 4px !important; }
-        /* Mantener los cinco indicadores en una sola fila, también en móvil. */
+        .public-report-view .operational-report { padding: 7px !important; border-width: 1px !important; }
+        .public-report-view .operational-report-header {
+          grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap: 5px !important;
+        }
+        .public-report-view .operational-report-header > div:first-child { grid-column: 1 / -1 !important; }
         .public-report-view .report-metrics-grid {
-          grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-          gap: 3px !important;
+          grid-template-columns: repeat(5,minmax(0,1fr)) !important; gap: 3px !important;
         }
-        /* Generadores y mantenimiento comparten fila; paneles extensos ocupan todo el ancho. */
-        .public-report-view .report-panels-grid {
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 6px !important;
+        .public-report-view .report-metrics-grid > * { min-height: 48px !important; padding: 4px 2px !important; }
+        .public-report-view .report-metrics-grid > * > div:nth-child(2) {
+          font-size: clamp(6px,1.65vw,8px) !important; line-height: 1.1 !important; overflow-wrap: anywhere !important;
         }
+        .public-report-view .report-metrics-grid > * > div:nth-child(3) {
+          font-size: clamp(9px,2.5vw,12px) !important; line-height: 1.1 !important; overflow-wrap: anywhere !important;
+        }
+        .public-report-view .report-operations-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 5px !important; }
         .public-report-view .report-panel-container,
         .public-report-view .report-panel-energy,
-        .public-report-view .report-panel-supervisor {
-          grid-column: 1 / -1 !important;
-        }
+        .public-report-view .report-panel-supervisor { grid-column: 1 / -1 !important; }
         .public-report-view .report-panel-generators,
-        .public-report-view .report-panel-maintenance {
-          grid-column: span 1 !important;
-        }
-        .public-report-view .operational-report {
-          padding: 8px !important;
-          border-width: 1px !important;
-        }
+        .public-report-view .report-panel-maintenance { grid-column: span 1 !important; }
+        .public-report-view .report-panel > div:first-child { padding: 6px !important; font-size: 9px !important; }
+        .public-report-view .report-panel > div:nth-child(2) { padding: 5px !important; overflow-wrap: anywhere !important; }
+        .public-report-view .report-panel-energy > div:nth-child(2) > div:first-child { gap: 3px !important; }
+      }
+      @media (max-width: 360px) {
+        .public-report-view .report-metrics-grid > * > div:nth-child(2) { font-size: 5.8px !important; }
+        .public-report-view .report-metrics-grid > * > div:nth-child(3) { font-size: 8px !important; }
       }
     `}</style>
     {publicReportLoading ? (
