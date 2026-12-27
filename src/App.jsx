@@ -5273,6 +5273,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
 
 <div
   id={`saved-report-capture-${savedReport.id}`}
+  className="report-export-stage"
   aria-hidden="true"
   style={{
     position: "fixed",
