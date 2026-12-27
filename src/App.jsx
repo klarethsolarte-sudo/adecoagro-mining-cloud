@@ -3738,13 +3738,17 @@ async function captureReportJpg(r) {
   const reportArtwork = node.querySelector('[id^="report-"]');
   const originalArtworkStyle = reportArtwork?.getAttribute("style");
 
-  // Captura adaptativa: en móviles genera una composición realmente móvil
-  // y en computadoras conserva el formato amplio. JPG, QR y PDF reutilizan
-  // esta misma captura para mantener el contenido y las proporciones.
+  // Usar el mismo punto de quiebre que el CSS del informe.
+  // En móvil se captura el diseño móvil real; en tablet y PC se conserva
+  // el lienzo amplio de 850 px para evitar una composición de escritorio
+  // comprimida en anchos intermedios. El QR abre la versión HTML adaptable.
   const viewportWidth = Math.floor(
     document.documentElement.clientWidth || window.innerWidth || 850
   );
-  const captureWidth = Math.min(850, Math.max(360, viewportWidth - 16));
+  const isMobileViewport = window.matchMedia("(max-width: 600px)").matches;
+  const captureWidth = isMobileViewport
+    ? Math.max(320, Math.min(600, viewportWidth - 16))
+    : 850;
 
   try {
     Object.assign(node.style, {
