@@ -4278,7 +4278,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
           html, body, #root { margin: 0; min-height: 100%; width: 100%; overflow-x: hidden; }
           .public-report-page, .public-report-page * { box-sizing: border-box; }
           .public-report-page { min-height: 100vh; width: 100%; overflow-x: hidden; overflow-y: auto; }
-          .public-report-page .operational-report { display: block !important; width: 100% !important; max-width: 1100px !important; min-width: 0 !important; margin: 0 auto !important; zoom: 1 !important; transform: none !important; }
+          .public-report-page .operational-report { display: block !important; width: 100% !important; max-width: 900px !important; min-width: 0 !important; margin: 0 auto !important; zoom: 1 !important; transform: none !important; }
           .public-report-page img { max-width: 100%; height: auto; }
           @media (max-width: 650px) {
             html, body, #root { min-height: 100% !important; height: auto !important; overflow-x: hidden !important; overflow-y: auto !important; }
