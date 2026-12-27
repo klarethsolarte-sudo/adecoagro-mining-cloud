@@ -2874,6 +2874,7 @@ const colors = {
 
   const panel = (title, content, icon = "") => (
     <section
+      className="report-panel"
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 13,
@@ -2912,6 +2913,7 @@ const colors = {
 
   const metric = (label, value, icon, color = colors.green) => (
     <div
+      className="report-metric"
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 11,
@@ -3005,6 +3007,7 @@ const colors = {
     <div
       id={`report-${r.id}`}
       key={r.id}
+      className="report-document"
       style={{
         ...reportStyles.container,
         ...(christmasMode ? reportStyles.christmasContainer : {}),
@@ -3056,9 +3059,10 @@ const colors = {
 
       {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
+        className="report-document-header"
         style={{
           display: "grid",
-          gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
+          gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1.15fr) auto",
           alignItems: "center",
           gap: 14,
           padding: "12px 4px 16px",
@@ -3200,6 +3204,7 @@ const colors = {
       )}
       {/* OPERADORES DO TURNO */}
       <section
+        className="report-operators"
         style={{
           marginTop: 14,
           marginBottom: 14,
@@ -3251,9 +3256,10 @@ const colors = {
         </div>
 
         <div
+          className="report-metrics-grid"
           style={{
             display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,125px),1fr))",
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
             gap: 8
           }}
         >
@@ -3297,9 +3303,10 @@ const colors = {
       {/* CONTAINER, ENERGIA E GERADORES */}
 
       <div
+        className="report-layout-grid"
         style={{
           display: "grid",
-        gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,300px),1fr))",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           gap: 12,
           marginTop: 15
         }}
