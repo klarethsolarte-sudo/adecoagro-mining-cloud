@@ -3738,10 +3738,13 @@ async function captureReportJpg(r) {
   const reportArtwork = node.querySelector('[id^="report-"]');
   const originalArtworkStyle = reportArtwork?.getAttribute("style");
 
-  // El JPG usa siempre el ancho nativo del informe (850 px).
-  // No se comprime ni se estira según el ancho del teléfono o monitor:
-  // cada dispositivo adapta únicamente la visualización del mismo archivo.
-  const captureWidth = 850;
+  // Captura adaptativa: en móviles genera una composición realmente móvil
+  // y en computadoras conserva el formato amplio. JPG, QR y PDF reutilizan
+  // esta misma captura para mantener el contenido y las proporciones.
+  const viewportWidth = Math.floor(
+    document.documentElement.clientWidth || window.innerWidth || 850
+  );
+  const captureWidth = Math.min(850, Math.max(360, viewportWidth - 16));
 
   try {
     Object.assign(node.style, {
