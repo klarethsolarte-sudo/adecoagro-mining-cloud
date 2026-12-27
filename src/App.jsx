@@ -4223,11 +4223,31 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
           }
           .public-report-page img { max-width: 100%; height: auto; }
           @media (max-width: 650px) {
-            .public-report-page { padding: 4px !important; }
-            .public-report-page .operational-report {
-              padding: 8px !important;
-              border-width: 2px !important;
-            }
+            html, body, #root { height:100% !important; min-height:0 !important; overflow:hidden !important; }
+            .public-report-page { height:100dvh !important; min-height:0 !important; padding:2px !important; overflow:hidden !important; display:flex !important; align-items:flex-start !important; justify-content:center !important; }
+            .public-report-page .operational-report { width:147% !important; max-width:none !important; min-width:0 !important; margin:0 !important; padding:5px !important; border-width:1px !important; border-radius:6px !important; box-shadow:none !important; zoom:.68; transform-origin:top center; flex:0 0 auto !important; }
+            .public-report-page .operational-report-header { gap:3px !important; padding:2px 0 4px !important; margin-bottom:3px !important; }
+            .public-report-page .operational-report-header>div:first-child img { width:30px !important; height:26px !important; flex-basis:30px !important; }
+            .public-report-page .operational-report-header>div:first-child>div>div:first-child { font-size:12px !important; }
+            .public-report-page .operational-report-header>div:first-child>div>div:nth-child(2) { font-size:8px !important; margin-top:1px !important; }
+            .public-report-page .operational-report-header>div:nth-child(2), .public-report-page .operational-report-header>div:last-child { padding:3px 4px !important; border-radius:4px !important; }
+            .public-report-page .operational-report-header>div:nth-child(2)>div:first-child { font-size:8px !important; }
+            .public-report-page .operational-report-header>div:nth-child(2)>div:nth-child(2) { display:none !important; }
+            .public-report-page .operational-report-header>div:last-child>strong { font-size:9px !important; }
+            .public-report-page .operational-report-header>div:last-child>div { font-size:7px !important; margin-top:1px !important; }
+            .public-report-page .report-metrics-grid { gap:2px !important; margin-top:3px !important; }
+            .public-report-page .report-metrics-grid>* { min-height:0 !important; padding:3px 2px !important; border-radius:4px !important; box-shadow:none !important; }
+            .public-report-page .report-metrics-grid>*>div:first-child { font-size:9px !important; margin-bottom:1px !important; }
+            .public-report-page .report-metrics-grid>*>div:nth-child(2) { min-height:0 !important; font-size:6px !important; line-height:1 !important; }
+            .public-report-page .report-metrics-grid>*>div:nth-child(3) { font-size:10px !important; margin-top:1px !important; }
+            .public-report-page .report-operations-grid { gap:3px !important; margin-top:4px !important; }
+            .public-report-page .report-panel>div:first-child { padding:4px 5px !important; font-size:8px !important; }
+            .public-report-page .report-panel>div:nth-child(2) { padding:4px !important; }
+            .public-report-page .report-panel-generators>div:nth-child(2)>div:first-child>div>div:first-child { font-size:14px !important; }
+            .public-report-page .report-panel-generators>div:nth-child(2)>div:nth-child(2)>div:nth-child(2) { font-size:16px !important; }
+            .public-report-page .operational-report section { margin-top:4px !important; margin-bottom:4px !important; padding:4px !important; }
+            .public-report-page .operational-report p, .public-report-page .operational-report li { margin:2px 0 !important; padding:3px !important; font-size:8px !important; line-height:1.15 !important; }
+            .public-report-page .operational-report img { max-height:54px !important; object-fit:cover !important; }
           }
           @media print {
             .public-report-page { padding: 0 !important; background: #fff !important; }
