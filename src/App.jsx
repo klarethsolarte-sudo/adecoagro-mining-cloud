@@ -3742,17 +3742,13 @@ async function captureReportJpg(r) {
   );
 
   const originalStyle = node.getAttribute("style");
-  const reportContent = node.querySelector(".report");
-  const originalReportStyle = reportContent?.getAttribute("style");
   const reportArtwork = node.querySelector('[id^="report-"]');
   const originalArtworkStyle = reportArtwork?.getAttribute("style");
 
-  // En teléfonos usar el ancho real disponible; en PC conservar el
-  // formato horizontal amplio. La altura siempre queda proporcional.
-  const isPhone = window.matchMedia("(max-width: 750px)").matches;
-  const captureWidth = isPhone
-    ? Math.max(320, Math.floor(document.documentElement.clientWidth - 20))
-    : 1000;
+  // El JPG usa siempre el ancho nativo del informe (850 px).
+  // No se comprime ni se estira según el ancho del teléfono o monitor:
+  // cada dispositivo adapta únicamente la visualización del mismo archivo.
+  const captureWidth = 850;
 
   try {
     Object.assign(node.style, {
@@ -3775,22 +3771,9 @@ async function captureReportJpg(r) {
       zIndex: "-1"
     });
 
-    if (reportContent) {
-      Object.assign(reportContent.style, {
-        width: `${captureWidth}px`,
-        minWidth: `${captureWidth}px`,
-        maxWidth: `${captureWidth}px`,
-        margin: "0",
-        transform: "none",
-        boxSizing: "border-box"
-      });
-    }
-
-    // Sobrescribir también el límite CSS de 850px que dejaba
-    // márgenes vacíos y estrechaba el informe en la captura móvil.
     if (reportArtwork) {
       reportArtwork.style.setProperty("width", `${captureWidth}px`, "important");
-      reportArtwork.style.setProperty("min-width", "0", "important");
+      reportArtwork.style.setProperty("min-width", `${captureWidth}px`, "important");
       reportArtwork.style.setProperty("max-width", `${captureWidth}px`, "important");
       reportArtwork.style.setProperty("margin-left", "0", "important");
       reportArtwork.style.setProperty("margin-right", "0", "important");
@@ -3802,23 +3785,20 @@ async function captureReportJpg(r) {
       requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
 
-    const width = Math.ceil(Math.max(
-      node.scrollWidth,
-      node.getBoundingClientRect().width
-    ));
     const height = Math.ceil(Math.max(
       node.scrollHeight,
-      node.getBoundingClientRect().height
+      node.getBoundingClientRect().height,
+      reportArtwork?.scrollHeight || 0
     ));
 
-    if (!width || !height) {
+    if (!height) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
     const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
-      width,
+      width: captureWidth,
       height,
       pixelRatio: 2,
       cacheBust: true,
@@ -3826,21 +3806,21 @@ async function captureReportJpg(r) {
         position: "relative",
         left: "0",
         top: "0",
+        width: `${captureWidth}px`,
+        minWidth: `${captureWidth}px`,
+        maxWidth: `${captureWidth}px`,
         margin: "0",
+        padding: "0",
         transform: "none",
+        boxSizing: "border-box",
         backgroundColor: "#ffffff"
       }
     });
 
-    return { dataUrl, width, height };
+    return { dataUrl, width: captureWidth, height };
   } finally {
     if (originalStyle === null) node.removeAttribute("style");
     else node.setAttribute("style", originalStyle);
-
-    if (reportContent) {
-      if (originalReportStyle === null) reportContent.removeAttribute("style");
-      else reportContent.setAttribute("style", originalReportStyle);
-    }
 
     if (reportArtwork) {
       if (originalArtworkStyle === null) reportArtwork.removeAttribute("style");
