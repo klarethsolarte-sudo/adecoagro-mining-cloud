@@ -3475,3 +3475,350 @@ footer { color: #718078; padding: 20px 10px; }
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   gap: 4px !important;
 }
+
+
+ 
+/* =========================================================
+   ADECOAGRO MINING CLOUD — NOVO DESIGN OPERACIONAL V2
+   Camada visual unificada para tela, JPG/QR e PDF.
+   Mantém intactos dados, cálculos e regras operacionais.
+   ========================================================= */
+.operational-report {
+  --amc-green: #124b35;
+  --amc-green-deep: #0b3929;
+  --amc-green-soft: #edf5ef;
+  --amc-gold: #b99a5b;
+  --amc-line: #dce6df;
+  background: #ffffff !important;
+  border: 1px solid var(--amc-line) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 16px rgba(14, 55, 37, .07) !important;
+  padding: clamp(8px, 1.4vw, 16px) !important;
+  overflow: hidden !important;
+  color: #23382e !important;
+}
+.operational-report .operational-report-header {
+  grid-template-columns: minmax(0,1fr) minmax(0,1.25fr) auto !important;
+  gap: 8px !important;
+  padding: 4px 2px 8px !important;
+  margin-bottom: 7px !important;
+  border-bottom: 2px solid var(--amc-gold) !important;
+}
+.operational-report .operational-report-header > div:first-child {
+  gap: 8px !important;
+}
+.operational-report .operational-report-header > div:first-child img {
+  width: 52px !important;
+  height: 42px !important;
+  flex: 0 0 52px !important;
+}
+.operational-report .operational-report-header > div:nth-child(2) {
+  padding: 6px 9px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+.operational-report .operational-report-header > div:nth-child(2) > div:first-child {
+  font-size: clamp(11px,1.35vw,15px) !important;
+}
+.operational-report .operational-report-header > div:nth-child(2) > div:nth-child(2) {
+  font-size: 8px !important;
+  margin-top: 2px !important;
+}
+.operational-report .operational-report-header > div:last-child {
+  min-width: 112px !important;
+  padding: 6px 8px !important;
+  border-radius: 7px !important;
+}
+.operational-report .operational-report-header > div:last-child > strong {
+  font-size: 13px !important;
+}
+.operational-report > section {
+  margin-top: 7px !important;
+  margin-bottom: 7px !important;
+  padding: 7px 9px !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+.operational-report > section > div:first-child {
+  font-size: 10px !important;
+  margin-bottom: 4px !important;
+}
+.operational-report > section > div:nth-child(2) {
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+}
+.operational-report .report-metrics-grid {
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+  gap: 5px !important;
+}
+.operational-report .report-metrics-grid > * {
+  min-height: 54px !important;
+  padding: 5px 3px !important;
+  border: 1px solid var(--amc-line) !important;
+  border-top: 2px solid #7b9d86 !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  background: #fbfdfb !important;
+}
+.operational-report .report-metrics-grid > * > div:first-child {
+  font-size: 13px !important;
+  margin-bottom: 1px !important;
+}
+.operational-report .report-metrics-grid > * > div:nth-child(2) {
+  min-height: 18px !important;
+  font-size: 7px !important;
+  line-height: 1.1 !important;
+}
+.operational-report .report-metrics-grid > * > div:nth-child(3) {
+  margin-top: 2px !important;
+  font-size: clamp(11px,1.25vw,15px) !important;
+  line-height: 1.08 !important;
+}
+.operational-report .report-operations-grid {
+  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  gap: 7px !important;
+  margin-top: 8px !important;
+  align-items: stretch !important;
+}
+.operational-report .report-panel {
+  border: 1px solid var(--amc-line) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+}
+.operational-report .report-panel > div:first-child {
+  min-height: 28px !important;
+  padding: 6px 8px !important;
+  background: var(--amc-green) !important;
+  font-size: 10px !important;
+  letter-spacing: .1px !important;
+}
+.operational-report .report-panel > div:first-child > span {
+  font-size: 13px !important;
+}
+.operational-report .report-panel > div:nth-child(2) {
+  padding: 7px !important;
+  min-width: 0 !important;
+  font-size: 10px !important;
+}
+.operational-report .report-panel-container,
+.operational-report .report-panel-energy {
+  grid-column: 1 / -1 !important;
+  width: 100% !important;
+}
+.operational-report .report-panel-container > div:nth-child(2) {
+  padding: 6px 8px !important;
+}
+.operational-report .report-panel-container > div:nth-child(2) > div {
+  grid-template-columns: 76px minmax(0,1fr) !important;
+  gap: 10px !important;
+}
+.operational-report .report-panel-container img {
+  max-height: 58px !important;
+}
+.operational-report .report-panel-energy > div:nth-child(2) > div:first-child {
+  grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+  gap: 6px !important;
+  margin-bottom: 0 !important;
+}
+.operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div {
+  padding: 7px 4px !important;
+  border-radius: 6px !important;
+  background: #f7faf7 !important;
+}
+.operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div > div:first-child {
+  font-size: 8px !important;
+  letter-spacing: .25px !important;
+}
+.operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div > div:nth-child(2) {
+  font-size: clamp(9px,1.1vw,12px) !important;
+  line-height: 1.15 !important;
+}
+.operational-report .report-panel-generators,
+.operational-report .report-panel-maintenance {
+  grid-column: span 1 !important;
+  width: 100% !important;
+}
+.operational-report .report-panel-generators > div:nth-child(2) > div:first-child {
+  padding: 4px 0 7px !important;
+}
+.operational-report .report-panel-generators > div:nth-child(2) > div:first-child > div {
+  padding: 6px 2px !important;
+}
+.operational-report .report-panel-generators > div:nth-child(2) > div:first-child > div > div:first-child {
+  font-size: 19px !important;
+}
+.operational-report .report-panel-generators > div:nth-child(2) > div:nth-child(2) {
+  padding: 7px !important;
+  border-radius: 7px !important;
+}
+.operational-report .report-panel-generators > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) {
+  font-size: 22px !important;
+}
+.operational-report .report-panel-maintenance > div:nth-child(2) > div {
+  padding: 7px 2px !important;
+}
+.operational-report .report-panel-maintenance strong,
+.operational-report .report-panel-maintenance p {
+  font-size: 10px !important;
+}
+.operational-report .report-panel-supervisor {
+  margin-top: 7px !important;
+}
+.operational-report .report-panel-supervisor > div:nth-child(2) > div {
+  padding: 8px !important;
+  gap: 8px !important;
+}
+.operational-report .report-panel-supervisor > div:nth-child(2) > div > span {
+  font-size: 18px !important;
+}
+.operational-report .report-panel-supervisor > div:nth-child(2) > div > div {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+}
+.operational-report .report-panel img {
+  max-width: 100% !important;
+  object-fit: contain !important;
+}
+.operational-report.report-print-layout {
+  width: 850px !important;
+  min-width: 850px !important;
+  max-width: 850px !important;
+}
+.operational-report.report-print-layout .report-metrics-grid {
+  grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+}
+.operational-report.report-print-layout .report-panel-container,
+.operational-report.report-print-layout .report-panel-energy {
+  grid-column: 1 / -1 !important;
+}
+.operational-report.report-print-layout .report-panel-generators,
+.operational-report.report-print-layout .report-panel-maintenance {
+  grid-column: span 1 !important;
+}
+@media (max-width: 600px) {
+  .operational-report {
+    padding: 6px !important;
+    border-radius: 8px !important;
+  }
+  .operational-report .operational-report-header {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important;
+    gap: 5px !important;
+    padding: 3px 0 6px !important;
+  }
+  .operational-report .operational-report-header > div:first-child {
+    grid-column: 1 / -1 !important;
+    gap: 7px !important;
+  }
+  .operational-report .operational-report-header > div:first-child img {
+    width: 34px !important;
+    height: 31px !important;
+    flex-basis: 34px !important;
+  }
+  .operational-report .operational-report-header > div:first-child > div > div:first-child {
+    font-size: 14px !important;
+  }
+  .operational-report .operational-report-header > div:first-child > div > div:nth-child(2) {
+    font-size: 9px !important;
+  }
+  .operational-report .operational-report-header > div:first-child > div > div:nth-child(3) {
+    font-size: 7px !important;
+  }
+  .operational-report .operational-report-header > div:nth-child(2) {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    padding: 5px !important;
+  }
+  .operational-report .operational-report-header > div:nth-child(2) > div:first-child {
+    font-size: 9px !important;
+  }
+  .operational-report .operational-report-header > div:nth-child(2) > div:nth-child(2) {
+    display: none !important;
+  }
+  .operational-report .operational-report-header > div:last-child {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    min-width: 0 !important;
+    width: 100% !important;
+    padding: 5px !important;
+  }
+  .operational-report .operational-report-header > div:last-child > strong {
+    font-size: 11px !important;
+  }
+  .operational-report .report-metrics-grid {
+    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    gap: 3px !important;
+  }
+  .operational-report .report-metrics-grid > * {
+    min-height: 48px !important;
+    padding: 4px 1px !important;
+    border-radius: 5px !important;
+  }
+  .operational-report .report-metrics-grid > * > div:first-child {
+    font-size: 11px !important;
+  }
+  .operational-report .report-metrics-grid > * > div:nth-child(2) {
+    min-height: 18px !important;
+    font-size: 6px !important;
+    line-height: 1.05 !important;
+    overflow-wrap: anywhere !important;
+  }
+  .operational-report .report-metrics-grid > * > div:nth-child(3) {
+    font-size: clamp(9px,2.7vw,12px) !important;
+    line-height: 1.05 !important;
+  }
+  .operational-report .report-operations-grid {
+    grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+    gap: 5px !important;
+  }
+  .operational-report .report-panel-container,
+  .operational-report .report-panel-energy {
+    grid-column: 1 / -1 !important;
+  }
+  .operational-report .report-panel-generators,
+  .operational-report .report-panel-maintenance {
+    grid-column: span 1 !important;
+    min-width: 0 !important;
+  }
+  .operational-report .report-panel > div:first-child {
+    padding: 6px 5px !important;
+    font-size: 9px !important;
+    gap: 4px !important;
+  }
+  .operational-report .report-panel > div:nth-child(2) {
+    padding: 5px !important;
+  }
+  .operational-report .report-panel-energy > div:nth-child(2) > div:first-child {
+    grid-template-columns: repeat(4,minmax(0,1fr)) !important;
+    gap: 3px !important;
+  }
+  .operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div {
+    padding: 6px 2px !important;
+  }
+  .operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div > div:first-child {
+    font-size: 7px !important;
+  }
+  .operational-report .report-panel-energy > div:nth-child(2) > div:first-child > div > div:nth-child(2) {
+    font-size: clamp(8px,2.2vw,10px) !important;
+    overflow-wrap: anywhere !important;
+  }
+  .operational-report .report-panel-generators > div:nth-child(2) > div:first-child > div > div:first-child {
+    font-size: 15px !important;
+  }
+  .operational-report .report-panel-generators > div:nth-child(2) > div:first-child > div > div:nth-child(2),
+  .operational-report .report-panel-generators > div:nth-child(2) > div:first-child > div > div:nth-child(3) {
+    font-size: 7px !important;
+    overflow-wrap: anywhere !important;
+  }
+  .operational-report .report-panel-generators > div:nth-child(2) > div:nth-child(2) > div:nth-child(2) {
+    font-size: 17px !important;
+  }
+  .operational-report .report-panel-maintenance strong,
+  .operational-report .report-panel-maintenance p {
+    font-size: 8px !important;
+    line-height: 1.25 !important;
+  }
+  .operational-report .report-panel-supervisor {
+    grid-column: 1 / -1 !important;
+  }
+}
