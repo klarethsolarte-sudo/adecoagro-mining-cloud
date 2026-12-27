@@ -3420,3 +3420,9 @@ footer { color: #718078; padding: 20px 10px; }
     word-break: normal !important;
   }
 }
+/* Captura dedicada para PDF: composición estable incluso cuando se exporta desde móvil. */
+.operational-report.report-print-layout { width: 850px !important; max-width: 850px !important; min-width: 850px !important; margin: 0 !important; zoom: 1 !important; transform: none !important; }
+.report-print-layout .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 6px !important; }
+.report-print-layout .report-operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px !important; }
+.report-print-layout .report-panel-energy, .report-print-layout .report-panel-supervisor { grid-column: 1 / -1 !important; }
+@media (max-width: 600px) { .report-print-layout .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .report-print-layout .report-operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
