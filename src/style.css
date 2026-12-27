@@ -2971,3 +2971,174 @@ footer { color: #718078; padding: 20px 10px; }
     gap: 6px !important;
   }
 }
+
+
+/* ==========================================================
+   ADECOAGRO — CORREÇÃO DEFINITIVA DA GRADE DO RELATÓRIO
+   Isola o relatório das regras gerais e evita texto vertical.
+========================================================== */
+.report-document {
+  width: 100%;
+  max-width: 850px;
+  min-width: 0;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.report-document .report-metrics-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100%;
+}
+.report-document .report-metric {
+  min-width: 0 !important;
+  width: 100%;
+  min-height: 100px;
+  padding: 9px 5px !important;
+  overflow: hidden;
+}
+.report-document .report-metric > div {
+  width: 100%;
+  max-width: 100%;
+  text-align: center;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+  writing-mode: horizontal-tb !important;
+}
+.report-document .report-layout-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  align-items: stretch;
+  gap: 12px !important;
+  width: 100%;
+}
+.report-document .report-panel {
+  min-width: 0 !important;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.report-document .report-panel * {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  writing-mode: horizontal-tb;
+}
+.report-document .report-panel p,
+.report-document .report-panel strong,
+.report-document .report-panel span {
+  white-space: normal;
+}
+.report-document .report-panel img {
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+/* O JPG/PDF usa sempre a mesma página-mestra, independente do dispositivo. */
+.report-export-stage {
+  width: 850px !important;
+  min-width: 850px !important;
+  max-width: 850px !important;
+}
+.report-export-stage .report-document {
+  width: 850px !important;
+  min-width: 850px !important;
+  max-width: 850px !important;
+}
+.report-export-stage .report-metrics-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+}
+.report-export-stage .report-layout-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+/* Celulares: tarjetas en 3+2; nunca comprimir cinco columnas estrechas. */
+@media (max-width: 700px) {
+  .report-document {
+    padding: 10px !important;
+  }
+  .report-document .report-metrics-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .report-document .report-metric {
+    min-height: 76px !important;
+    padding: 7px 5px !important;
+  }
+  .report-document .report-metric > div:first-child {
+    font-size: 16px !important;
+    margin: 0 0 3px !important;
+  }
+  .report-document .report-metric > div:nth-child(2) {
+    min-height: 25px !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+  }
+  .report-document .report-metric > div:last-child {
+    font-size: clamp(13px, 3.6vw, 17px) !important;
+    line-height: 1.15 !important;
+  }
+  .report-document .report-layout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+  .report-document .report-panel > div:first-child {
+    padding: 8px 9px !important;
+    font-size: 11px;
+  }
+  .report-document .report-panel > div:nth-child(2) {
+    padding: 8px !important;
+  }
+  /* No dividir el pequeño panel de contenedores en dos subcolumnas. */
+  .report-document .report-panel > div:nth-child(2) > div:first-child {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div:first-child > div:first-child {
+    min-height: 76px !important;
+    max-height: 76px;
+  }
+  .report-document .report-panel > div:nth-child(2) > div:first-child img {
+    height: 76px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div:first-child > div:nth-child(2) {
+    text-align: center;
+  }
+  .report-document .report-panel > div:nth-child(2) > div:first-child > div:nth-child(2) > div:nth-child(2) {
+    font-size: 19px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div:first-child > div:nth-child(2) > div:last-child {
+    font-size: 20px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div[style*="justify-content: space-around"] {
+    gap: 3px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div[style*="justify-content: space-around"] > div {
+    padding: 6px 2px !important;
+  }
+  .report-document .report-panel > div:nth-child(2) > div[style*="justify-content: space-around"] > div > div:nth-child(2),
+  .report-document .report-panel > div:nth-child(2) > div[style*="justify-content: space-around"] > div > div:nth-child(3) {
+    font-size: 7px !important;
+    line-height: 1.15 !important;
+  }
+}
+@media (max-width: 380px) {
+  .report-document .report-metrics-grid { gap: 4px !important; }
+  .report-document .report-metric { padding: 6px 3px !important; }
+  .report-document .report-metric > div:nth-child(2) { font-size: 8px !important; }
+  .report-document .report-metric > div:last-child { font-size: 12px !important; }
+  .report-document .report-layout-grid { gap: 5px !important; }
+  .report-document .report-panel > div:first-child { font-size: 10px !important; }
+}
+
+/* Em computadores, mantém a grade horizontal com proporções consistentes. */
+@media (min-width: 701px) {
+  .report-document .report-metrics-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  }
+  .report-document .report-layout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
