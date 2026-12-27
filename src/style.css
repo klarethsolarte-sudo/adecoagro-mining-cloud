@@ -2767,152 +2767,88 @@ footer { color: #718078; padding: 20px 10px; }
 }
 
 
+
 /* ==========================================================
-   HISTORIAL — MEMBRETE DEL RELATÓRIO SEM DISTORÇÃO
-   Alvo exclusivo: cabeçalho institucional dentro de renderReport().
+   ADECOAGRO — ESTRUCTURA ÚNICA DEL INFORME OPERACIONAL
+   Estilos exclusivos del documento exportable e histórico.
 ========================================================== */
-.report > [id^="report-"] {
-  width: 100% !important;
-  max-width: 850px !important;
-  min-width: 0 !important;
-  margin-right: auto !important;
-  margin-left: auto !important;
-  overflow: hidden;
+.report-document {
+  width: 100%; max-width: 850px; min-width: 0; margin: 0 auto;
+  padding: 18px; box-sizing: border-box; color: #23382c;
+  background: #fff; overflow: hidden; font-family: Inter, Arial, sans-serif;
 }
-
-.report > [id^="report-"] > header {
-  display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr) auto !important;
-  align-items: center !important;
-  gap: clamp(8px, 1.5vw, 14px) !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  padding: 12px 4px 15px !important;
-  margin: 0 0 12px !important;
-  color: inherit !important;
-  background: transparent !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
+.report-document, .report-document * { box-sizing: border-box; }
+.report-document-header { width: 100%; min-width: 0; }
+.report-document-header > div { min-width: 0; }
+.report-operators { width: 100%; min-width: 0; }
+.report-metrics-grid {
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px; width: 100%; min-width: 0;
 }
-
-.report > [id^="report-"] > header > div {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  box-sizing: border-box !important;
+.report-metric {
+  min-width: 0; min-height: 112px; display: flex;
+  flex-direction: column; justify-content: center; align-items: center;
+  padding: 10px 7px; overflow: hidden;
 }
-
-.report > [id^="report-"] > header > div:first-child {
-  display: flex !important;
-  align-items: center !important;
-  gap: 10px !important;
+.report-metric > div:last-child {
+  max-width: 100%; overflow-wrap: anywhere; word-break: normal; line-height: 1.15;
 }
-
-.report > [id^="report-"] > header > div:first-child img {
-  display: block !important;
-  flex: 0 0 76px !important;
-  width: 76px !important;
-  height: 66px !important;
-  max-width: 100% !important;
-  object-fit: contain !important;
+.report-layout-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch; gap: 12px; width: 100%; min-width: 0;
 }
+.report-panel { min-width: 0; width: 100%; height: 100%; }
+.report-panel > div:last-child { min-width: 0; }
+.report-document img { max-width: 100%; }
+.report-document p, .report-document strong, .report-document span { overflow-wrap: anywhere; }
 
-.report > [id^="report-"] > header > div:first-child > div {
-  min-width: 0 !important;
-  overflow-wrap: anywhere;
+@media (max-width: 700px) {
+  .report-document { padding: 12px; }
+  .report-document-header {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr) !important;
+    gap: 8px !important; padding: 8px 0 11px !important;
+  }
+  .report-document-header > div:first-child { gap: 7px !important; }
+  .report-document-header > div:first-child img {
+    flex: 0 0 54px !important; width: 54px !important; height: 52px !important;
+  }
+  .report-document-header > div:nth-child(2) {
+    grid-column: 1 / -1; grid-row: 2; padding: 9px 11px !important;
+  }
+  .report-document-header > div:last-child {
+    min-width: 0 !important; width: 100% !important; padding: 8px !important;
+  }
+  .report-document-header > div:last-child strong {
+    font-size: 13px !important; white-space: normal !important;
+  }
+  .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .report-metric { min-height: 94px; padding: 7px 3px; }
+  .report-metric > div:first-child { font-size: 17px !important; }
+  .report-metric > div:nth-child(2) {
+    min-height: 31px !important; font-size: 8px !important; line-height: 1.2 !important;
+  }
+  .report-metric > div:last-child { font-size: clamp(11px, 2.4vw, 17px) !important; }
+  .report-layout-grid { gap: 8px; }
 }
-
-.report > [id^="report-"] > header > div:nth-child(2) {
-  width: 100% !important;
-  padding: 11px 12px !important;
-  overflow-wrap: anywhere !important;
+@media (max-width: 460px) {
+  .report-document { padding: 9px; }
+  .report-document-header { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) !important; }
+  .report-document-header > div:first-child img {
+    flex-basis: 43px !important; width: 43px !important; height: 43px !important;
+  }
+  .report-document-header > div:first-child > div > div:first-child { font-size: 15px !important; }
+  .report-document-header > div:first-child > div > div:nth-child(2) { font-size: 9px !important; }
+  .report-document-header > div:first-child > div > div:nth-child(3) { font-size: 7px !important; }
+  .report-metrics-grid { gap: 4px; }
+  .report-metric { min-height: 88px; padding: 6px 2px; }
+  .report-metric > div:first-child { font-size: 14px !important; margin-bottom: 3px !important; }
+  .report-metric > div:nth-child(2) { font-size: 7px !important; min-height: 30px !important; }
+  .report-metric > div:last-child { font-size: 11px !important; }
+  .report-layout-grid { gap: 6px; }
 }
-
-.report > [id^="report-"] > header > div:last-child {
-  min-width: 0 !important;
-  width: auto !important;
-  padding: 9px 10px !important;
-}
-
-.report > [id^="report-"] > header > div:last-child strong {
-  font-size: clamp(12px, 1.35vw, 16px) !important;
-  white-space: normal !important;
-  overflow-wrap: anywhere !important;
-}
-
-@media (max-width: 900px) {
-  .report > [id^="report-"] > header {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-  }
-
-  .report > [id^="report-"] > header > div:nth-child(2) {
-    grid-column: 1 / -1 !important;
-    grid-row: 2 !important;
-  }
-
-  .report > [id^="report-"] > header > div:last-child {
-    justify-self: end !important;
-  }
-}
-
-@media (max-width: 600px) {
-  .report > [id^="report-"] {
-    padding: 10px !important;
-    border-width: 1px !important;
-    border-radius: 10px !important;
-  }
-
-  .report > [id^="report-"] > header {
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 9px !important;
-    padding: 8px 0 11px !important;
-    border-bottom-width: 2px !important;
-  }
-
-  .report > [id^="report-"] > header > div:first-child {
-    justify-content: flex-start !important;
-    gap: 9px !important;
-  }
-
-  .report > [id^="report-"] > header > div:first-child img {
-    flex: 0 0 58px !important;
-    width: 58px !important;
-    height: 54px !important;
-  }
-
-  .report > [id^="report-"] > header > div:first-child > div > div:first-child {
-    font-size: 18px !important;
-  }
-
-  .report > [id^="report-"] > header > div:first-child > div > div:nth-child(2) {
-    font-size: 11px !important;
-    letter-spacing: .45px !important;
-  }
-
-  .report > [id^="report-"] > header > div:first-child > div > div:nth-child(3) {
-    font-size: 8px !important;
-  }
-
-  .report > [id^="report-"] > header > div:nth-child(2) {
-    grid-column: auto !important;
-    grid-row: auto !important;
-    padding: 10px 11px !important;
-  }
-
-  .report > [id^="report-"] > header > div:nth-child(2) > div:first-child {
-    font-size: 13px !important;
-  }
-
-  .report > [id^="report-"] > header > div:last-child {
-    justify-self: stretch !important;
-    width: 100% !important;
-    padding: 8px 10px !important;
-  }
-
-  .report > [id^="report-"] > header > div:last-child strong {
-    font-size: 14px !important;
-  }
-
-  .report > [id^="report-"] > header > div:last-child > div:last-child {
-    white-space: normal !important;
-  }
+@media (max-width: 350px) {
+  .report-document { padding: 7px; }
+  .report-metrics-grid { gap: 3px; }
+  .report-metric > div:nth-child(2) { font-size: 6.5px !important; }
+  .report-metric > div:last-child { font-size: 10px !important; }
 }
