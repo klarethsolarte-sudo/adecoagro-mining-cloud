@@ -3303,3 +3303,48 @@ footer { color: #718078; padding: 20px 10px; }
     margin: 3px 0 !important;
   }
 }
+
+
+/* ADECOAGRO — acabamento institucional permanente e responsivo */
+.report > [id^="report-"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  margin-inline: auto !important;
+  box-sizing: border-box !important;
+}
+.report {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+@media (min-width: 751px) {
+  .report > [id^="report-"] {
+    padding: clamp(16px, 2vw, 28px) !important;
+  }
+}
+@media (max-width: 750px) {
+  .app-layout.authenticated {
+    width: 100%;
+    padding: 7px !important;
+  }
+  .report {
+    padding: 4px !important;
+    margin: 6px 0 !important;
+  }
+  .report > [id^="report-"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 6px !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+}
+@media (max-width: 390px) {
+  .app-layout.authenticated {
+    padding: 4px !important;
+  }
+  .report > [id^="report-"] {
+    padding: 4px !important;
+  }
+}
