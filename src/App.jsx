@@ -4195,6 +4195,63 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     );
   }
 
+  // La URL pública del QR muestra exclusivamente la copia del informe,
+  // sin menú, navegación, autenticación ni elementos de la aplicación.
+  if (sharedId) {
+    return (
+      <main
+        className="public-report-page"
+        style={{
+          minHeight: "100vh",
+          width: "100%",
+          margin: 0,
+          padding: "clamp(6px, 2vw, 20px)",
+          background: "#eef2ef",
+          boxSizing: "border-box"
+        }}
+      >
+        <style>{`
+          html, body, #root { margin: 0; min-height: 100%; width: 100%; }
+          .public-report-page, .public-report-page * { box-sizing: border-box; }
+          .public-report-page .operational-report {
+            width: 100% !important;
+            max-width: 850px !important;
+            min-width: 0 !important;
+            margin: 0 auto !important;
+          }
+          .public-report-page img { max-width: 100%; height: auto; }
+          @media (max-width: 650px) {
+            .public-report-page { padding: 4px !important; }
+            .public-report-page .operational-report {
+              padding: 8px !important;
+              border-width: 2px !important;
+            }
+          }
+          @media print {
+            .public-report-page { padding: 0 !important; background: #fff !important; }
+          }
+        `}</style>
+        {publicReportLoading ? (
+          <p style={{ textAlign: "center", padding: 24 }}>Carregando relatório...</p>
+        ) : publicReport ? (
+          renderReport(publicReport)
+        ) : (
+          <section style={{
+            maxWidth: 850,
+            margin: "40px auto",
+            padding: 24,
+            background: "#fff",
+            borderRadius: 12,
+            textAlign: "center"
+          }}>
+            <h2>Relatório não disponível</h2>
+            <p>{notice || t.reportNotFound}</p>
+          </section>
+        )}
+      </main>
+    );
+  }
+
   return (
    <main className={`app-layout ${sharedId ? "shared-report-layout" : session ? "authenticated" : "unauthenticated login-page"}`}>
       <header>
