@@ -3094,6 +3094,7 @@ const colors = {
 
       {/* CABEÇALHO INSTITUCIONAL — COMPACTO E RESPONSIVO */}
       <header
+        className="operational-report-header"
         style={{
           display: "grid",
           gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 1.15fr) auto",
@@ -3289,9 +3290,10 @@ const colors = {
         </div>
 
         <div
+          className="report-metrics-grid"
           style={{
             display: "grid",
-          gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,125px),1fr))",
+          gridTemplateColumns: "repeat(5,minmax(0,1fr))",
             gap: 6
           }}
         >
