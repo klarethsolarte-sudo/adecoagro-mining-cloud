@@ -3783,18 +3783,19 @@ async function captureReportJpg(r, { layout = "screen" } = {}) {
   const reportArtwork = node.querySelector('[id^="report-"]');
   const originalArtworkStyle = reportArtwork?.getAttribute("style");
 
-  // JPG para compartir: composición del dispositivo actual.
-  // PDF para imprimir: lienzo fijo y legible, independiente del dispositivo.
-  const viewportWidth = Math.floor(
-    document.documentElement.clientWidth || window.innerWidth || 850
-  );
+  // JPG/compartilhamento: preservar a largura real do HTML responsivo.
+  // PDF: usar uma composição de impressão independente e estável.
   const isPrintLayout = layout === "print";
-  const isMobileViewport = window.matchMedia("(max-width: 600px)").matches;
+  const measuredWidth = Math.floor(
+    node.getBoundingClientRect().width ||
+    node.clientWidth ||
+    document.documentElement.clientWidth ||
+    window.innerWidth ||
+    850
+  );
   const captureWidth = isPrintLayout
     ? 850
-    : isMobileViewport
-      ? Math.max(320, Math.min(600, viewportWidth - 16))
-      : 850;
+    : Math.max(320, Math.min(1600, measuredWidth));
   const originalArtworkClass = reportArtwork?.getAttribute("class");
 
   try {
@@ -3823,9 +3824,16 @@ async function captureReportJpg(r, { layout = "screen" } = {}) {
     });
 
     if (reportArtwork) {
-      reportArtwork.style.setProperty("width", `${captureWidth}px`, "important");
-      reportArtwork.style.setProperty("min-width", `${captureWidth}px`, "important");
-      reportArtwork.style.setProperty("max-width", `${captureWidth}px`, "important");
+      if (isPrintLayout) {
+        reportArtwork.style.setProperty("width", "850px", "important");
+        reportArtwork.style.setProperty("min-width", "850px", "important");
+        reportArtwork.style.setProperty("max-width", "850px", "important");
+      } else {
+        // JPG mantém as mesmas dimensões e quebras responsivas do HTML.
+        reportArtwork.style.setProperty("width", "100%", "important");
+        reportArtwork.style.setProperty("min-width", "0", "important");
+        reportArtwork.style.setProperty("max-width", "100%", "important");
+      }
       reportArtwork.style.setProperty("margin-left", "0", "important");
       reportArtwork.style.setProperty("margin-right", "0", "important");
       reportArtwork.style.setProperty("box-sizing", "border-box", "important");
@@ -3851,7 +3859,7 @@ async function captureReportJpg(r, { layout = "screen" } = {}) {
       backgroundColor: "#ffffff",
       width: captureWidth,
       height,
-      pixelRatio: isPrintLayout ? 3 : 2,
+      pixelRatio: isPrintLayout ? 3 : 2.5,
       cacheBust: true,
       style: {
         position: "relative",
