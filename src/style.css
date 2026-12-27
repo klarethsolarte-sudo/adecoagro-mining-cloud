@@ -3426,3 +3426,17 @@ footer { color: #718078; padding: 20px 10px; }
 .report-print-layout .report-operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 9px !important; }
 .report-print-layout .report-panel-energy, .report-print-layout .report-panel-supervisor { grid-column: 1 / -1 !important; }
 @media (max-width: 600px) { .report-print-layout .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } .report-print-layout .report-operations-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+
+
+/* Painel do container: faixa horizontal mais baixa e compacta. */
+.report-panel-container {
+  grid-column: 1 / -1;
+}
+.report-print-layout .report-panel-container {
+  grid-column: 1 / -1 !important;
+}
+@media (max-width: 420px) {
+  .report-panel-container > div:last-child {
+    padding: 7px !important;
+  }
+}
