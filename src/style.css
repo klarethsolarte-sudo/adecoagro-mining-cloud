@@ -3834,8 +3834,8 @@ footer { color: #718078; padding: 20px 10px; }
   box-sizing: border-box !important;
 }
 .operational-report {
-  width: 100% !important;
-  max-width: 100% !important;
+  width: min(100%, 900px) !important;
+  max-width: 900px !important;
   min-width: 0 !important;
   margin: 0 auto !important;
   padding: clamp(8px, 1.25vw, 14px) !important;
