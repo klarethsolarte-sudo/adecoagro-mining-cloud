@@ -2909,12 +2909,15 @@ const colors = {
 
   const panel = (title, content, icon = "") => (
     <section
+      className={`report-panel ${title === "Geradores" ? "report-panel-generators" : title === "Ocorrências e Manutenção" ? "report-panel-maintenance" : ""}`}
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 13,
         overflow: "hidden",
         background: "#fff",
         minWidth: 0,
+        width: "100%",
+        boxSizing: "border-box",
         boxShadow: "0 3px 10px rgba(16,65,42,.07)"
       }}
     >
@@ -3332,11 +3335,13 @@ const colors = {
       {/* CONTAINER, ENERGIA E GERADORES */}
 
       <div
+        className="report-operations-grid"
         style={{
           display: "grid",
-        gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
           gap: 9,
-          marginTop: 11
+          marginTop: 11,
+          alignItems: "stretch"
         }}
       >
         {panel(
