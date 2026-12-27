@@ -3860,7 +3860,7 @@ async function generateQR(r) {
     reportUrl.searchParams.set("report", String(r.id));
 
     const image = await QRCode.toDataURL(reportUrl.href, {
-      width: 480,
+      width: 720,
       margin: 4,
       errorCorrectionLevel: "H",
       type: "image/png"
@@ -5432,17 +5432,13 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
 
         {qrImage ? (
           <>
-            <img
-              src={qrImage}
-              alt="Código QR del informe ADECOAGRO"
-              style={{
-                display: "block",
-                width: "100%",
-                maxWidth: "300px",
-                height: "auto",
-                margin: "15px auto"
-              }}
-            />
+            <div className="qr-image-frame">
+              <img
+                className="qr-code-image"
+                src={qrImage}
+                alt="Código QR del informe ADECOAGRO"
+              />
+            </div>
 
             <p>
               Escanea el código para abrir una copia de este informe en modo de solo visualización. No necesitas iniciar sesión.
