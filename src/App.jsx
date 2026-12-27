@@ -3720,14 +3720,12 @@ async function captureReportJpg(r) {
     throw new Error("No se identificó el informe.");
   }
 
-  // Esperar a que React termine de dibujar el informe.
   await new Promise(resolve =>
     requestAnimationFrame(() =>
       requestAnimationFrame(resolve)
     )
   );
 
-  // Priorizar el informe preparado para exportación.
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
@@ -3736,12 +3734,10 @@ async function captureReportJpg(r) {
     throw new Error("No se encontró el informe para capturar.");
   }
 
-  // Esperar a que carguen las fuentes.
   if (document.fonts?.ready) {
     await document.fonts.ready;
   }
 
-  // Esperar a que carguen las imágenes.
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
       img.decode
@@ -3756,24 +3752,26 @@ async function captureReportJpg(r) {
     )
   );
 
-  // Guardar los estilos originales.
   const originalStyle = node.getAttribute("style");
+  const reportContent = node.querySelector(".report");
+  const originalReportStyle = reportContent?.getAttribute("style");
 
   try {
-    // Colocar temporalmente el informe en el origen
-    // para evitar desplazamientos durante la captura.
+    // Plantilla maestra horizontal: mismo ancho para JPG, PDF y QR.
+    // Evita depender del ancho reducido de la pantalla del teléfono.
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
       top: "0px",
       right: "auto",
       bottom: "auto",
-      width: "850px",
-      minWidth: "850px",
-      maxWidth: "850px",
+      width: "1000px",
+      minWidth: "1000px",
+      maxWidth: "1000px",
       height: "auto",
       minHeight: "1px",
       margin: "0",
+      padding: "0",
       transform: "none",
       overflow: "visible",
       boxSizing: "border-box",
@@ -3781,14 +3779,11 @@ async function captureReportJpg(r) {
       zIndex: "-1"
     });
 
-    // Ajustar el informe interior si existe.
-    const reportContent = node.querySelector(".report");
-
     if (reportContent) {
       Object.assign(reportContent.style, {
-        width: "850px",
-        minWidth: "850px",
-        maxWidth: "850px",
+        width: "1000px",
+        minWidth: "1000px",
+        maxWidth: "1000px",
         margin: "0",
         transform: "none",
         boxSizing: "border-box"
@@ -3801,34 +3796,27 @@ async function captureReportJpg(r) {
       )
     );
 
-    // Medir el documento completo.
-    const width = Math.ceil(
-      Math.max(
-        node.scrollWidth,
-        node.getBoundingClientRect().width
-      )
-    );
-
-    const height = Math.ceil(
-      Math.max(
-        node.scrollHeight,
-        node.getBoundingClientRect().height
-      )
-    );
+    const width = Math.ceil(Math.max(
+      node.scrollWidth,
+      node.getBoundingClientRect().width
+    ));
+    const height = Math.ceil(Math.max(
+      node.scrollHeight,
+      node.getBoundingClientRect().height
+    ));
 
     if (!width || !height) {
       throw new Error("El informe no tiene dimensiones válidas.");
     }
 
-    // Generar la imagen JPG completa.
+    // No combinar canvasWidth/canvasHeight con pixelRatio:
+    // eso aplicaba dos escalas y podía deformar o sobredimensionar la captura.
     const dataUrl = await toJpeg(node, {
       quality: 0.96,
       backgroundColor: "#ffffff",
       width,
       height,
-      canvasWidth: width * 3,
-      canvasHeight: height * 3,
-      pixelRatio: 3,
+      pixelRatio: 2,
       cacheBust: true,
       style: {
         position: "relative",
@@ -3840,18 +3828,20 @@ async function captureReportJpg(r) {
       }
     });
 
-    return {
-      dataUrl,
-      width,
-      height
-    };
-
+    return { dataUrl, width, height };
   } finally {
-    // Restaurar los estilos originales.
     if (originalStyle === null) {
       node.removeAttribute("style");
     } else {
       node.setAttribute("style", originalStyle);
+    }
+
+    if (reportContent) {
+      if (originalReportStyle === null) {
+        reportContent.removeAttribute("style");
+      } else {
+        reportContent.setAttribute("style", originalReportStyle);
+      }
     }
   }
 }
