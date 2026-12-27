@@ -3834,17 +3834,76 @@ async function generateQR(r) {
     setQrImage("");
     setPublicReportUrl("");
 
-    // Utilizar la captura maestra del informe
-    const { dataUrl } = await captureReportJpg(r);
+    if (!r?.id) throw new Error("No se identificó el informe.");
 
-    const jpgBlob = await (await fetch(dataUrl)).blob();
-    const objectPath = `${r.id}/${Date.now()}.jpg`;
+    // Construir una copia HTML independiente del sistema autenticado.
+    const node =
+      document.getElementById(`saved-report-capture-${r.id}`) ||
+      document.getElementById(`report-${r.id}`);
+
+    if (!node) {
+      throw new Error("No se encontró el informe para crear la copia HTML.");
+    }
+
+    const clone = node.cloneNode(true);
+    clone.removeAttribute("aria-hidden");
+    clone.style.position = "relative";
+    clone.style.left = "auto";
+    clone.style.top = "auto";
+    clone.style.width = "850px";
+    clone.style.minWidth = "850px";
+    clone.style.maxWidth = "850px";
+    clone.style.height = "auto";
+    clone.style.overflow = "visible";
+    clone.style.pointerEvents = "auto";
+    clone.style.zIndex = "auto";
+    clone.style.margin = "0 auto";
+    clone.style.background = "#ffffff";
+
+    const cssParts = [];
+    for (const link of document.querySelectorAll('link[rel="stylesheet"][href]')) {
+      try {
+        const response = await fetch(link.href, { cache: "no-cache" });
+        if (response.ok) cssParts.push(await response.text());
+      } catch (cssError) {
+        console.warn("No se pudo incluir una hoja de estilos:", link.href, cssError);
+      }
+    }
+    for (const style of document.querySelectorAll("style")) {
+      cssParts.push(style.textContent || "");
+    }
+
+    const safeCss = cssParts.join("\n").replace(/<\\/style/gi, "<\\/style");
+    const html = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<base href="${window.location.origin}/">
+<title>ADECOAGRO - Relatório operacional ${r.report_date} - Turno ${r.work_shift || ""}</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#eef2ef}
+body{padding:16px;font-family:Arial,sans-serif}
+.public-report-shell{width:100%;overflow-x:auto}
+.public-report-shell > *{margin-left:auto;margin-right:auto}
+${safeCss}
+</style>
+</head>
+<body>
+<main class="public-report-shell">${clone.outerHTML}</main>
+</body>
+</html>`;
+
+    const htmlBlob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const objectPath = `${r.id}/${Date.now()}.html`;
 
     const { error: uploadError } = await supabase.storage
       .from("public-report-images")
-      .upload(objectPath, jpgBlob, {
-        contentType: "image/jpeg",
-        cacheControl: "31536000",
+      .upload(objectPath, htmlBlob, {
+        contentType: "text/html; charset=utf-8",
+        cacheControl: "3600",
         upsert: false
       });
 
@@ -3855,7 +3914,19 @@ async function generateQR(r) {
       .getPublicUrl(objectPath);
 
     if (!publicData?.publicUrl) {
-      throw new Error("No se pudo obtener el enlace público de la imagen.");
+      throw new Error("No se pudo obtener el enlace público del documento HTML.");
+    }
+
+    // Confirmar que el documento público realmente se puede abrir.
+    const check = await fetch(publicData.publicUrl, {
+      method: "GET",
+      cache: "no-store"
+    });
+    if (!check.ok) {
+      throw new Error(
+        "El documento HTML se cargó, pero no está disponible públicamente. " +
+        "Activa el acceso público del bucket public-report-images en Supabase."
+      );
     }
 
     setPublicReportUrl(publicData.publicUrl);
@@ -3868,9 +3939,9 @@ async function generateQR(r) {
 
     setQrImage(image);
   } catch (error) {
-    console.error("Error al generar el QR:", error);
+    console.error("Error al generar el QR HTML público:", error);
     setQrReport(null);
-    setNotice(`${t.qrError} ${error.message}`);
+    setNotice(`${t.qrError} ${error?.message || "Error desconocido"}`);
   }
 }
 
@@ -5395,7 +5466,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
             />
 
             <p>
-              Escanea el código QR para consultar la imagen del informe.
+              Escanea el QR para abrir la copia HTML pública del informe, sin iniciar sesión.
             </p>
 
             <button
