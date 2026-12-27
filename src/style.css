@@ -2852,3 +2852,32 @@ footer { color: #718078; padding: 20px 10px; }
   .report-metric > div:nth-child(2) { font-size: 6.5px !important; }
   .report-metric > div:last-child { font-size: 10px !important; }
 }
+
+/* La captura JPG/PDF conserva el lienzo maestro de 850 px en cualquier dispositivo. */
+.report-export-stage .report-document { width: 850px !important; max-width: 850px !important; padding: 18px !important; }
+.report-export-stage .report-document-header {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) auto !important;
+  gap: 14px !important;
+  padding: 12px 4px 16px !important;
+}
+.report-export-stage .report-document-header > div:first-child { gap: 12px !important; }
+.report-export-stage .report-document-header > div:first-child img {
+  flex: 0 0 104px !important; width: 104px !important; height: 78px !important;
+}
+.report-export-stage .report-document-header > div:nth-child(2) {
+  grid-column: auto !important; grid-row: auto !important; padding: 13px 16px !important;
+}
+.report-export-stage .report-document-header > div:last-child {
+  min-width: 142px !important; width: auto !important; padding: 10px 12px !important;
+}
+.report-export-stage .report-document-header > div:last-child strong {
+  font-size: 16px !important; white-space: nowrap !important;
+}
+.report-export-stage .report-metrics-grid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; gap: 8px !important; }
+.report-export-stage .report-metric { min-height: 112px !important; padding: 10px 7px !important; }
+.report-export-stage .report-metric > div:first-child { font-size: 22px !important; margin-bottom: 5px !important; }
+.report-export-stage .report-metric > div:nth-child(2) {
+  min-height: 27px !important; font-size: 10px !important; line-height: 1.3 !important;
+}
+.report-export-stage .report-metric > div:last-child { font-size: 24px !important; }
+.report-export-stage .report-layout-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; }
