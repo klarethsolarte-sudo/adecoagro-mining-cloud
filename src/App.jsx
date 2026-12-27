@@ -2720,6 +2720,9 @@ function calculateMeterConsumption(allReports, targetMonth) {
 
       // Primeira leitura do período: é a base, não um consumo.
       if (lastReading === null) {
+        // A primeira leitura do ciclo é a referência inicial do medidor:
+        // exibir 0 kWh no turno em vez de deixar o indicador vazio.
+        daily[shift] = 0;
         lastReading = reading;
         continue;
       }
@@ -3449,10 +3452,47 @@ const colors = {
         {panel(
           "Consumo de Energia",
           <div>
-            {line("Consumo registrado no mês", kwh)}
-            {line("Consumo - Turno A", formatKwh(consumptionA))}
-            {line("Consumo - Turno B", formatKwh(consumptionB))}
-            {line("Consumo - Turno C", formatKwh(consumptionC))}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                gap: 6,
+                marginBottom: 8
+              }}
+            >
+              {[
+                ["MÊS", kwh],
+                ["TURNO A", formatKwh(consumptionA)],
+                ["TURNO B", formatKwh(consumptionB)],
+                ["TURNO C", formatKwh(consumptionC)]
+              ].map(([label, value]) => (
+                <div
+                  key={label}
+                  style={{
+                    minWidth: 0,
+                    padding: "7px 6px",
+                    border: "1px solid #dce7de",
+                    borderRadius: 8,
+                    background: "#f8fbf8",
+                    textAlign: "center"
+                  }}
+                >
+                  <div style={{ fontSize: 9, fontWeight: 800, color: colors.muted }}>
+                    {label}
+                  </div>
+                  <div style={{
+                    marginTop: 3,
+                    fontSize: 12,
+                    lineHeight: 1.2,
+                    fontWeight: 900,
+                    color: colors.green,
+                    overflowWrap: "anywhere"
+                  }}>
+                    {value}
+                  </div>
+                </div>
+              ))}
+            </div>
 
             {r.work_shift === "C" && dailyTotal != null && (
               <div
@@ -4238,10 +4278,11 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
             .public-report-page .operational-report { width: 100% !important; max-width: 100% !important; min-width: 0 !important; margin: 0 auto !important; padding: 8px !important; zoom: 1 !important; transform: none !important; border-width: 1px !important; border-radius: 8px !important; box-shadow: none !important; }
             .public-report-page .operational-report-header { grid-template-columns: minmax(0,1fr) minmax(0,1fr) !important; gap: 6px !important; }
             .public-report-page .operational-report-header > div:first-child { grid-column: 1 / -1 !important; }
-            .public-report-page .report-metrics-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 5px !important; }
-            .public-report-page .report-metrics-grid > * { min-height: 58px !important; padding: 7px !important; }
-            .public-report-page .report-metrics-grid > * > div:nth-child(2) { min-height: 0 !important; font-size: 9px !important; line-height: 1.2 !important; }
-            .public-report-page .report-metrics-grid > * > div:nth-child(3) { font-size: 15px !important; line-height: 1.2 !important; }
+            .public-report-page .report-metrics-grid { grid-template-columns: repeat(5,minmax(0,1fr)) !important; gap: 3px !important; }
+            .public-report-page .report-metrics-grid > * { min-height: 48px !important; padding: 4px 2px !important; border-radius: 6px !important; }
+            .public-report-page .report-metrics-grid > * > div:first-child { font-size: 10px !important; margin-bottom: 1px !important; }
+            .public-report-page .report-metrics-grid > * > div:nth-child(2) { min-height: 0 !important; font-size: 7px !important; line-height: 1.1 !important; letter-spacing: 0 !important; }
+            .public-report-page .report-metrics-grid > * > div:nth-child(3) { font-size: 11px !important; line-height: 1.1 !important; margin-top: 2px !important; }
             .public-report-page .report-operations-grid { grid-template-columns: repeat(2,minmax(0,1fr)) !important; gap: 6px !important; }
             .public-report-page .report-panel-energy, .public-report-page .report-panel-supervisor { grid-column: 1 / -1 !important; }
             .public-report-page .report-panel > div:first-child { padding: 7px 8px !important; font-size: 10px !important; }
