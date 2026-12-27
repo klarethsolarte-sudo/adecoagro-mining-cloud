@@ -2900,7 +2900,7 @@ const colors = {
 
   const panel = (title, content, icon = "") => (
     <section
-      className={`report-panel ${title === "Geradores" ? "report-panel-generators" : title === "Ocorrências e Manutenção" ? "report-panel-maintenance" : title === "Consumo de Energia" ? "report-panel-energy" : title === "Instruções da Supervisão" ? "report-panel-supervisor" : ""}`}
+      className={`report-panel ${title === "Mineradoras Container" ? "report-panel-container" : title === "Geradores" ? "report-panel-generators" : title === "Ocorrências e Manutenção" ? "report-panel-maintenance" : title === "Consumo de Energia" ? "report-panel-energy" : title === "Instruções da Supervisão" ? "report-panel-supervisor" : ""}`}
       style={{
         border: `1px solid ${colors.border}`,
         borderRadius: 13,
@@ -3340,103 +3340,107 @@ const colors = {
       >
         {panel(
           "Mineradoras Container",
-          <div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(76px, 104px) minmax(0, 1fr)",
+              alignItems: "center",
+              gap: 12
+            }}
+          >
+            <div
+              style={{
+                height: 72,
+                background: "linear-gradient(145deg,#e7f4ff,#f7fbff)",
+                border: "1px solid #d5e3ec",
+                borderRadius: 9,
+                display: "grid",
+                placeItems: "center",
+                overflow: "hidden"
+              }}
+            >
+              {containerPhoto ? (
+                <img
+                  src={containerPhoto}
+                  alt="Container de mineradoras"
+                  crossOrigin="anonymous"
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
+                    borderRadius: 8
+                  }}
+                />
+              ) : (
+                <span style={{ fontSize: 38 }}>🏭</span>
+              )}
+            </div>
+
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)",
-                gap: 11,
-                alignItems: "center"
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                alignItems: "center",
+                gap: 10,
+                minWidth: 0
               }}
             >
-              <div
-                style={{
-                  background: "linear-gradient(145deg,#e7f4ff,#f7fbff)",
-                  border: "1px solid #d5e3ec",
-                  borderRadius: 10,
-                  minHeight: 125,
-                  display: "grid",
-                  placeItems: "center",
-                  overflow: "hidden"
-                }}
-              >
-                {containerPhoto ? (
-                  <img
-                    src={containerPhoto}
-                    alt="Container de mineradoras"
-                    crossOrigin="anonymous"
-                    style={{
-                      width: "100%",
-                      height: 135,
-                      objectFit: "cover",
-                      borderRadius: 9
-                    }}
-                  />
-                ) : (
-                  <span style={{ fontSize: 58 }}>🏭</span>
-                )}
-              </div>
-
               <div>
-                <div style={{ fontSize: 11, fontWeight: 800 }}>
+                <div style={{ fontSize: 10, fontWeight: 800, lineHeight: 1.2 }}>
                   MINERADORAS ONLINE
                 </div>
-
                 <div
                   style={{
-                    fontSize: "clamp(23px,3vw,29px)",
+                    fontSize: "clamp(20px, 2.5vw, 26px)",
                     fontWeight: 900,
                     color: colors.green,
-                    marginTop: 3
+                    marginTop: 3,
+                    whiteSpace: "nowrap"
                   }}
                 >
                   {containerOnline}
-                  <span style={{ fontSize: 14, color: colors.text }}>
+                  <span style={{ fontSize: 12, color: colors.text }}>
                     {" "}/ {TOTAL_CONTAINER_MINERS}
                   </span>
                 </div>
+              </div>
 
-                <div
-                  style={{
-                    height: 1,
-                    background: "#d8e3da",
-                    margin: "9px 0"
-                  }}
-                />
-
-                <div style={{ fontSize: 11, fontWeight: 800 }}>
+              <div>
+                <div style={{ fontSize: 10, fontWeight: 800, lineHeight: 1.2 }}>
                   DISPONIBILIDADE
                 </div>
-
                 <div
                   style={{
-                    fontSize: 25,
+                    fontSize: "clamp(20px, 2.5vw, 26px)",
                     fontWeight: 900,
-                    color: "#07852f"
+                    color: "#07852f",
+                    marginTop: 3,
+                    whiteSpace: "nowrap"
                   }}
                 >
                   {containerPct.toFixed(1).replace(".", ",")}%
                 </div>
               </div>
-            </div>
 
-            <div
-              style={{
-                marginTop: 12,
-                height: 9,
-                background: "#e5ece6",
-                borderRadius: 20,
-                overflow: "hidden"
-              }}
-            >
               <div
                 style={{
-                  height: "100%",
-                  width: `${Math.max(0, Math.min(100, containerPct))}%`,
-                  background: "linear-gradient(90deg,#08703f,#72b94c)",
-                  borderRadius: 20
+                  gridColumn: "1 / -1",
+                  height: 7,
+                  background: "#e5ece6",
+                  borderRadius: 20,
+                  overflow: "hidden",
+                  marginTop: 1
                 }}
-              />
+              >
+                <div
+                  style={{
+                    height: "100%",
+                    width: `${Math.max(0, Math.min(100, containerPct))}%`,
+                    background: "linear-gradient(90deg,#08703f,#72b94c)",
+                    borderRadius: 20
+                  }}
+                />
+              </div>
             </div>
           </div>,
           "🏭"
