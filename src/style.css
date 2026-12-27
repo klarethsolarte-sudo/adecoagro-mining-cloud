@@ -3348,3 +3348,75 @@ footer { color: #718078; padding: 20px 10px; }
     padding: 4px !important;
   }
 }
+
+
+/* CORREÇÃO MOBILE — consumo por turno e instruções sempre visíveis */
+@media (max-width: 600px) {
+  /* O painel de energia ocupa a largura total para não comprimir A, B e C. */
+  .report-operations-grid > .report-panel-energy {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  .report-panel-energy > div:nth-child(2) {
+    padding: 8px 10px !important;
+  }
+  .report-panel-energy > div:nth-child(2) > div > div {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 12px !important;
+    padding: 9px 2px !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
+  }
+  .report-panel-energy > div:nth-child(2) > div > div > strong {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.25 !important;
+  }
+  .report-panel-energy > div:nth-child(2) > div > div > span {
+    flex: 0 0 auto !important;
+    max-width: 48% !important;
+    font-size: 12px !important;
+    line-height: 1.25 !important;
+    text-align: right !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+  }
+  /* Instruções da supervisão em painel independente, sem corte do texto. */
+  .report-panel-supervisor {
+    display: block !important;
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin-top: 8px !important;
+    overflow: visible !important;
+  }
+  .report-panel-supervisor > div:nth-child(2) {
+    padding: 8px !important;
+  }
+  .report-panel-supervisor > div:nth-child(2) > div {
+    display: flex !important;
+    align-items: flex-start !important;
+    gap: 8px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 10px !important;
+    box-sizing: border-box !important;
+  }
+  .report-panel-supervisor > div:nth-child(2) > div > span {
+    flex: 0 0 auto !important;
+    font-size: 19px !important;
+  }
+  .report-panel-supervisor > div:nth-child(2) > div > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+  }
+}
