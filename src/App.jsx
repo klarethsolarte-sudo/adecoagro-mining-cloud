@@ -2805,17 +2805,8 @@ function getPreviousValidMeterReading(allReports, targetDate, targetShift) {
 
 
 function renderReport(r) {
-  // O tema de Natal acompanha a data operacional do próprio relatório.
-  // Assim, relatórios de dezembro mantêm o visual natalino mesmo quando
-  // consultados em outro mês; de 1º a 31 de dezembro ele é ativado automaticamente.
-  const reportDateForTheme = r?.report_date
-    ? new Date(`${r.report_date}T12:00:00`)
-    : null;
-  const christmasMode = Boolean(
-    reportDateForTheme &&
-    !Number.isNaN(reportDateForTheme.getTime()) &&
-    reportDateForTheme.getMonth() === 11
-  );
+  // Tema institucional permanente: sem decoração sazonal.
+  const christmasMode = false;
 
   const online = Number(r.miners_online || 0);
   const offline = Number(r.miners_offline || 0);
@@ -3048,7 +3039,7 @@ const colors = {
         ...(christmasMode ? reportStyles.christmasContainer : {}),
         boxSizing: "border-box",
         width: "100%",
-        maxWidth: 850,
+        maxWidth: "100%",
         minWidth: 0,
         margin: "0 auto",
         padding: "clamp(12px,2.5vw,24px)",
@@ -5393,7 +5384,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
     position: "fixed",
     left: "0px",
     top: "0px",
-    width: "calc(100vw - 16px)",
+    width: "100vw",
     minWidth: "0",
     maxWidth: "none",
     height: "auto",
