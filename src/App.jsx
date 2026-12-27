@@ -3563,22 +3563,42 @@ const colors = {
             {details.map(([label, value, icon]) => (
               <div
                 key={label}
+                className="report-detail-item"
                 style={{
                   padding: "9px 2px",
-                  borderBottom: "1px solid #e4e8e4"
+                  borderBottom: "1px solid #e4e8e4",
+                  textAlign: "left",
+                  fontFamily: "inherit"
                 }}
               >
-                <strong style={{ fontSize: 12 }}>
+                <strong
+                  className="report-detail-label"
+                  style={{
+                    display: "block",
+                    fontSize: 12,
+                    lineHeight: 1.35,
+                    fontWeight: 800,
+                    color: colors.text,
+                    textAlign: "left",
+                    fontFamily: "inherit"
+                  }}
+                >
                   {icon} {label}
                 </strong>
 
                 <div
+                  className="report-detail-value"
                   style={{
+                    display: "block",
                     fontSize: 12,
+                    lineHeight: 1.45,
+                    fontWeight: 500,
                     whiteSpace: "pre-wrap",
                     overflowWrap: "anywhere",
-                    marginTop: 5,
-                    color: colors.text
+                    marginTop: 4,
+                    color: colors.text,
+                    textAlign: "left",
+                    fontFamily: "inherit"
                   }}
                 >
                   {value || "-"}
