@@ -4367,9 +4367,29 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
       .public-report-view img { max-width: 100%; height: auto; }
       @media (max-width: 650px) {
         .public-report-view { padding: 4px !important; }
-        .public-report-view .report-metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-        .public-report-view .report-panels-grid { grid-template-columns: minmax(0, 1fr) !important; }
-        .public-report-view .operational-report { padding: 8px !important; border-width: 2px !important; }
+        /* Mantener los cinco indicadores en una sola fila, también en móvil. */
+        .public-report-view .report-metrics-grid {
+          grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+          gap: 3px !important;
+        }
+        /* Generadores y mantenimiento comparten fila; paneles extensos ocupan todo el ancho. */
+        .public-report-view .report-panels-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          gap: 6px !important;
+        }
+        .public-report-view .report-panel-container,
+        .public-report-view .report-panel-energy,
+        .public-report-view .report-panel-supervisor {
+          grid-column: 1 / -1 !important;
+        }
+        .public-report-view .report-panel-generators,
+        .public-report-view .report-panel-maintenance {
+          grid-column: span 1 !important;
+        }
+        .public-report-view .operational-report {
+          padding: 8px !important;
+          border-width: 1px !important;
+        }
       }
     `}</style>
     {publicReportLoading ? (
