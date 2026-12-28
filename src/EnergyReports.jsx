@@ -191,7 +191,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     shiftLevel: "Por turno", day: "Diario", week: "Semanal", month: "Mensual",
     loading: "Cargando registros energéticos...", empty: "No hay informes operacionales en el período seleccionado.",
     total: "Consumo calculado (kWh)", avg: "Potencia media (MW)", peak: "Potencia máxima (MW)",
-    count: "Turnos registrados", monthly: "Último acumulado mensual (kWh)",
+    count: "Turnos registrados", monthly: "Último acumulado mensual (kWh)", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Mineradoras principais (kWh)", containerPart: "Containers (kWh)", calibration: "Amostras de calibração",
     date: "Fecha", power: "Potencia (MW)", consumption: "Consumo del turno (kWh)",
     reading: "Lectura del medidor (kWh)", generators: "Generadores", source: "Origen",
     real: "Lectura real", estimated: "Estimado", unknown: "No informado",
@@ -205,7 +205,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     shiftLevel: "By shift", day: "Daily", week: "Weekly", month: "Monthly",
     loading: "Loading energy records...", empty: "No operational reports in the selected period.",
     total: "Calculated consumption (kWh)", avg: "Average power (MW)", peak: "Peak power (MW)",
-    count: "Recorded shifts", monthly: "Latest monthly meter total (kWh)",
+    count: "Recorded shifts", monthly: "Latest monthly meter total (kWh)", realTotal: "Real consumption (kWh)", estimatedTotal: "Estimated consumption (kWh)", mainPart: "Main miners (kWh)", containerPart: "Containers (kWh)", calibration: "Calibration samples",
     date: "Date", power: "Power (MW)", consumption: "Shift consumption (kWh)",
     reading: "Meter reading (kWh)", generators: "Generators", source: "Source",
     real: "Real meter reading", estimated: "Estimated", unknown: "Not provided",
@@ -274,15 +274,20 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
   ), [allRows, startDate, endDate, period, shift]);
 
   const stats = useMemo(() => {
-    const realRows = rows.filter(row => row.origin === "real" && row.consumed !== null && !row.reset);
+    const realRows = rows.filter(row => row.origin === "real" && row.consumed !== null);
+    const estimatedRows = rows.filter(row => row.origin === "estimated" && row.consumed !== null);
+    const knownRows = realRows.concat(estimatedRows);
     const powers = rows.map(row => row.power).filter(value => value !== null);
     const monthly = rows.map(row => row.monthly).filter(value => value !== null);
     return {
-      consumed: realRows.length ? realRows.reduce((sum, row) => sum + row.consumed, 0) : null,
+      consumed: knownRows.length ? knownRows.reduce((sum, row) => sum + row.consumed, 0) : null,
+      realTotal: realRows.reduce((sum, row) => sum + row.consumed, 0),
+      estimatedTotal: estimatedRows.reduce((sum, row) => sum + row.consumed, 0),
       avg: powers.length ? powers.reduce((a, b) => a + b, 0) / powers.length : null,
       peak: powers.length ? Math.max(...powers) : null,
       count: rows.length,
-      monthly: monthly.length ? monthly[monthly.length - 1] : null
+      monthly: monthly.length ? monthly[monthly.length - 1] : null,
+      calibration: rows.reduce((max, row) => Math.max(max, row.calibrationSamples || 0), 0)
     };
   }, [rows]);
 
@@ -328,22 +333,25 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     pdf.text(words.avg + ": " + fmt(stats.avg), 90, 34);
     pdf.text(words.peak + ": " + fmt(stats.peak), 165, 34);
     pdf.text(words.count + ": " + stats.count, 240, 34);
-    const headers = [words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.source];
-    const widths = [34, 16, 28, 44, 44, 30, 48];
+    pdf.text(words.realTotal + ": " + fmt(stats.realTotal), 14, 40);
+    pdf.text(words.estimatedTotal + ": " + fmt(stats.estimatedTotal), 90, 40);
+    pdf.text(words.calibration + ": " + stats.calibration, 180, 40);
+    const headers = [words.date, words.shift, words.power, words.consumption, words.mainPart, words.containerPart, words.reading, words.generators, words.source];
+    const widths = [28, 12, 22, 32, 32, 30, 34, 24, 38];
     const drawHeader = y => {
       let x = 14;
       pdf.setFont(undefined, "bold");
       headers.forEach((header, i) => { pdf.text(header, x, y); x += widths[i]; });
       pdf.setFont(undefined, "normal");
     };
-    let y = 46;
+    let y = 52;
     pdf.setFontSize(8);
     drawHeader(y);
     y += 7;
     rows.forEach(row => {
       if (y > 190) { pdf.addPage(); y = 18; drawHeader(y); y += 7; }
       const state = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
-      const values = [row.report_date, row.work_shift, fmt(row.power), state, fmt(row.reading), fmt(row.generators), row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown];
+      const values = [row.report_date, row.work_shift, fmt(row.power), state, fmt(row.estimatedMain), fmt(row.estimatedContainer), fmt(row.reading), fmt(row.generators), row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown];
       let x = 14;
       values.forEach((value, i) => { pdf.text(String(value).slice(0, 34), x, y); x += widths[i]; });
       y += 6;
@@ -377,23 +385,26 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }}>
           {[
             [words.total, stats.consumed === null ? words.unavailable : fmt(stats.consumed) + " kWh"],
+            [words.realTotal, fmt(stats.realTotal) + " kWh"],
+            [words.estimatedTotal, fmt(stats.estimatedTotal) + " kWh"],
+            [words.calibration, String(stats.calibration)],
             [words.avg, stats.avg === null ? "—" : fmt(stats.avg) + " MW"],
             [words.peak, stats.peak === null ? "—" : fmt(stats.peak) + " MW"],
             [words.count, String(stats.count)],
             [words.monthly, stats.monthly === null ? "—" : fmt(stats.monthly) + " kWh"]
           ].map(([label, value]) => <div key={label} style={{ border: "1px solid #cbd8ce", borderRadius: 10, padding: 12, background: "#f8fbf8" }}><small style={{ color: "#26704b", fontWeight: 700 }}>{label}</small><strong style={{ display: "block", marginTop: 6, fontSize: 18 }}>{value}</strong></div>)}
         </div>
-        <p style={{ color: "#607268", fontSize: 12 }}>{words.note}</p>
+        <p style={{ color: "#607268", fontSize: 12 }}>{words.note} {words.calibration}: {stats.calibration}.</p>
         {!rows.length ? <p>{words.empty}</p> : <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 700, fontSize: 13 }}>
-            <thead><tr>{[words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.source].map(item => <th key={item} style={{ textAlign: "left", padding: 9, background: "#164d35", color: "white" }}>{item}</th>)}</tr></thead>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980, fontSize: 13 }}>
+            <thead><tr>{[words.date, words.shift, words.power, words.consumption, words.mainPart, words.containerPart, words.reading, words.generators, words.source].map(item => <th key={item} style={{ textAlign: "left", padding: 9, background: "#164d35", color: "white" }}>{item}</th>)}</tr></thead>
             <tbody>{rows.map(row => {
               const consumptionLabel = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
               const originLabel = row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown;
               return <tr key={row.id} style={{ borderBottom: "1px solid #dce7df" }}>
                 <td style={{ padding: 9 }}>{row.report_date}</td><td style={{ padding: 9 }}>{row.work_shift}</td>
                 <td style={{ padding: 9 }}>{row.power === null ? "—" : fmt(row.power)}</td>
-                <td style={{ padding: 9 }}>{consumptionLabel}</td><td style={{ padding: 9 }}>{fmt(row.reading)}</td>
+                <td style={{ padding: 9 }}>{consumptionLabel}</td><td style={{ padding: 9 }}>{fmt(row.estimatedMain)}</td><td style={{ padding: 9 }}>{fmt(row.estimatedContainer)}</td><td style={{ padding: 9 }}>{fmt(row.reading)}</td>
                 <td style={{ padding: 9 }}>{fmt(row.generators)}</td><td style={{ padding: 9 }}>{originLabel}</td>
               </tr>;
             })}</tbody>
