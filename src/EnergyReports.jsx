@@ -1,63 +1,120 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toJpeg } from "html-to-image";
 import jsPDF from "jspdf";
 
-const number = value => {
+const SHIFT_ORDER = { A: 0, B: 1, C: 2 };
+const SHIFT_FIELD = {
+  A: "consumption_shift_a_kwh",
+  B: "consumption_shift_b_kwh",
+  C: "consumption_shift_c_kwh"
+};
+const validNumber = value => {
   if (value === null || value === undefined || value === "") return null;
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 };
-const fmt = value => value === null || value === undefined ? "—" : Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-const shiftOrder = { A: 0, B: 1, C: 2 };
+const fmt = value => value === null || value === undefined
+  ? "—"
+  : Number(value).toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+const dateOnly = value => String(value || "").slice(0, 10);
+const localToday = () => {
+  const now = new Date();
+  return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+};
+const addDays = (value, amount) => {
+  const date = new Date(value + "T12:00:00");
+  date.setDate(date.getDate() + amount);
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, "0"), String(date.getDate()).padStart(2, "0")].join("-");
+};
+const monthEnd = value => {
+  const [year, month] = value.split("-").map(Number);
+  return [year, String(month).padStart(2, "0"), String(new Date(year, month, 0).getDate()).padStart(2, "0")].join("-");
+};
 
 function buildEnergyRows(source) {
   const unique = new Map();
   for (const report of source || []) {
     const shift = String(report.work_shift || "").toUpperCase();
-    if (!report.report_date || !shiftOrder.hasOwnProperty(shift)) continue;
-    const key = report.report_date + "|" + shift;
-    const current = unique.get(key);
-    if (!current || new Date(report.updated_at || report.created_at || 0) >= new Date(current.updated_at || current.created_at || 0)) unique.set(key, report);
+    const date = dateOnly(report.report_date);
+    if (!date || !Object.prototype.hasOwnProperty.call(SHIFT_ORDER, shift)) continue;
+    const key = date + "|" + shift;
+    const previous = unique.get(key);
+    const currentTime = new Date(report.updated_at || report.created_at || 0).getTime();
+    const previousTime = previous ? new Date(previous.updated_at || previous.created_at || 0).getTime() : -1;
+    if (!previous || currentTime >= previousTime) unique.set(key, report);
   }
-  const ordered = [...unique.values()].sort((a, b) => a.report_date.localeCompare(b.report_date) || shiftOrder[a.work_shift] - shiftOrder[b.work_shift]);
-  let previous = null;
+
+  const ordered = [...unique.values()].sort((a, b) =>
+    dateOnly(a.report_date).localeCompare(dateOnly(b.report_date)) ||
+    SHIFT_ORDER[String(a.work_shift).toUpperCase()] - SHIFT_ORDER[String(b.work_shift).toUpperCase()]
+  );
+
+  let previousReading = null;
+  let previousDate = "";
+  let previousShift = "";
+  let resetPending = false;
+
   return ordered.map(report => {
-    const field = { A: "consumption_shift_a_kwh", B: "consumption_shift_b_kwh", C: "consumption_shift_c_kwh" }[report.work_shift];
-    const reading = number(report[field] ?? report["shift_" + report.work_shift.toLowerCase() + "_consumption_kwh"]);
+    const shift = String(report.work_shift).toUpperCase();
+    const date = dateOnly(report.report_date);
+    const reading = validNumber(
+      report[SHIFT_FIELD[shift]] ??
+      report["shift_" + shift.toLowerCase() + "_consumption_kwh"]
+    );
+
     let consumed = null;
     let reset = false;
-    if (reading !== null && previous !== null) {
-      if (reading >= previous) consumed = reading - previous;
-      else reset = true;
+    let baseline = false;
+
+    if (reading !== null) {
+      if (previousReading === null) {
+        baseline = true;
+      } else if (reading < previousReading) {
+        reset = true;
+        resetPending = true;
+      } else {
+        consumed = reading - previousReading;
+        resetPending = false;
+      }
+      previousReading = reading;
+      previousDate = date;
+      previousShift = shift;
     }
-    if (reading !== null) previous = reading;
+
+    const sourceLabel = String(report.energy_consumption_source || report.consumption_source || "").toLowerCase();
     return {
-      id: report.id,
-      report_date: report.report_date,
-      work_shift: report.work_shift,
+      id: report.id || date + "-" + shift,
+      report_date: date,
+      work_shift: shift,
       reading,
       consumed,
       reset,
-      power: number(report.power_mw),
-      monthly: number(report.monthly_kwh ?? report.month_consumption_kwh),
-      generators: number(report.generators_online ?? report.generators_running),
-      rpm: number(report.rpm_moagem ?? report.moenda_rpm ?? report.grinding_rpm),
-      origin: report.energy_consumption_source || report.consumption_source || ""
+      baseline,
+      power: validNumber(report.power_mw),
+      monthly: validNumber(report.month_consumption_kwh ?? report.monthly_kwh),
+      generators: validNumber(report.generators_online ?? report.generators_running),
+      containerOnline: validNumber(report.container_miners_online),
+      origin: sourceLabel === "estimated" ? "estimated" : reading !== null ? "real" : "unknown",
+      previousDate,
+      previousShift,
+      resetPending
     };
   });
 }
 
 export default function EnergyReports({ supabase, lang = "pt-BR" }) {
+  const today = localToday();
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [period, setPeriod] = useState("turno");
-  const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [startDate, setStartDate] = useState(today);
+  const [endDate, setEndDate] = useState(today);
   const [shift, setShift] = useState("A");
   const captureRef = useRef(null);
   const es = lang === "es-419";
   const en = lang === "en-US";
+
   const words = es ? {
     title: "Reportes de energía", subtitle: "Panel independiente de consumo y generación",
     period: "Nivel del reporte", shift: "Turno", from: "Desde", to: "Hasta",
@@ -66,12 +123,12 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     total: "Consumo calculado (kWh)", avg: "Potencia media (MW)", peak: "Potencia máxima (MW)",
     count: "Turnos registrados", monthly: "Último acumulado mensual (kWh)",
     date: "Fecha", power: "Potencia (MW)", consumption: "Consumo del turno (kWh)",
-    reading: "Lectura del medidor (kWh)", generators: "Generadores", rpm: "RPM de la moenda",
-    source: "Origen", real: "Lectura de medidor", estimated: "Estimado", unknown: "No informado",
-    reset: "Reinicio detectado: delta no sumado", noDelta: "Sin lectura anterior para calcular delta",
-    pdf: "Exportar PDF", jpg: "Exportar JPG", refresh: "Actualizar", noRpm: "RPM aún no registrado",
-    note: "El consumo se calcula por diferencia entre lecturas consecutivas válidas. Después de un reinicio, el primer valor se usa como nueva referencia y no se suma como consumo.",
-    unavailable: "No hay datos suficientes para calcular consumo."
+    reading: "Lectura del medidor (kWh)", generators: "Generadores", source: "Origen",
+    real: "Lectura real", estimated: "Estimado", unknown: "No informado",
+    reset: "Reinicio detectado; diferencia excluida", baseline: "Lectura de referencia",
+    noDelta: "Sin lectura anterior válida", pdf: "Exportar PDF", jpg: "Exportar JPG",
+    refresh: "Actualizar", note: "El consumo se calcula por diferencia entre lecturas acumuladas consecutivas. El primer registro es una referencia; después de un reinicio, la lectura inicial no se suma. No se inventan consumos cuando faltan datos.",
+    unavailable: "Datos insuficientes para calcular el consumo.", container: "Mineradoras container"
   } : en ? {
     title: "Energy reports", subtitle: "Independent consumption and generation dashboard",
     period: "Report level", shift: "Shift", from: "From", to: "To",
@@ -80,12 +137,12 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     total: "Calculated consumption (kWh)", avg: "Average power (MW)", peak: "Peak power (MW)",
     count: "Recorded shifts", monthly: "Latest monthly meter total (kWh)",
     date: "Date", power: "Power (MW)", consumption: "Shift consumption (kWh)",
-    reading: "Meter reading (kWh)", generators: "Generators", rpm: "Mill RPM",
-    source: "Source", real: "Meter reading", estimated: "Estimated", unknown: "Not provided",
-    reset: "Meter reset detected: delta excluded", noDelta: "No previous reading to calculate delta",
-    pdf: "Export PDF", jpg: "Export JPG", refresh: "Refresh", noRpm: "RPM not recorded yet",
-    note: "Consumption is calculated from differences between consecutive valid readings. After a reset, the first value becomes the new baseline and is not counted as consumption.",
-    unavailable: "Insufficient data to calculate consumption."
+    reading: "Meter reading (kWh)", generators: "Generators", source: "Source",
+    real: "Real meter reading", estimated: "Estimated", unknown: "Not provided",
+    reset: "Meter reset; delta excluded", baseline: "Baseline reading",
+    noDelta: "No previous valid reading", pdf: "Export PDF", jpg: "Export JPG",
+    refresh: "Refresh", note: "Consumption is calculated from consecutive cumulative meter readings. The first record is a baseline; after a reset, the initial reading is not counted. Missing data is never replaced with invented consumption.",
+    unavailable: "Insufficient data to calculate consumption.", container: "Container miners"
   } : {
     title: "Relatório de energia", subtitle: "Painel independente de consumo e geração",
     period: "Nível do relatório", shift: "Turno", from: "De", to: "Até",
@@ -94,39 +151,64 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     total: "Consumo calculado (kWh)", avg: "Potência média (MW)", peak: "Potência máxima (MW)",
     count: "Turnos registrados", monthly: "Último acumulado mensal (kWh)",
     date: "Data", power: "Potência (MW)", consumption: "Consumo do turno (kWh)",
-    reading: "Leitura do medidor (kWh)", generators: "Geradores", rpm: "RPM da moenda",
-    source: "Origem", real: "Leitura do medidor", estimated: "Estimado", unknown: "Não informado",
-    reset: "Reinício detectado: diferença não somada", noDelta: "Sem leitura anterior para calcular diferença",
-    pdf: "Exportar PDF", jpg: "Exportar JPG", refresh: "Atualizar", noRpm: "RPM ainda não registrado",
-    note: "O consumo é calculado pela diferença entre leituras consecutivas válidas. Após uma reinicialização, o primeiro valor passa a ser a nova referência e não é somado como consumo.",
-    unavailable: "Dados insuficientes para calcular o consumo."
+    reading: "Leitura do medidor (kWh)", generators: "Geradores", source: "Origem",
+    real: "Leitura real", estimated: "Estimado", unknown: "Não informado",
+    reset: "Reinício detectado; diferença excluída", baseline: "Leitura de referência",
+    noDelta: "Sem leitura anterior válida", pdf: "Exportar PDF", jpg: "Exportar JPG",
+    refresh: "Atualizar", note: "O consumo é calculado pela diferença entre leituras acumuladas consecutivas. O primeiro registro é uma referência; após uma reinicialização, a leitura inicial não é somada. Dados ausentes não são substituídos por consumo inventado.",
+    unavailable: "Dados insuficientes para calcular o consumo.", container: "Mineradoras container"
   };
 
-  async function load() {
+  const load = useCallback(async () => {
+    if (!supabase) {
+      setError("Conexão com o banco de dados indisponível.");
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
-    const { data, error: queryError } = await supabase
-      .from("daily_reports")
-      .select("*")
-      .order("report_date", { ascending: true })
-      .limit(2000);
-    if (queryError) setError(queryError.message);
-    else setRecords(data || []);
-    setLoading(false);
-  }
-  useEffect(() => { load(); }, []);
+    try {
+      // Fetch newest records first, then sort locally. Paginate to avoid silently
+      // truncating the report history at the first 2,000 rows.
+      const pageSize = 1000;
+      let all = [];
+      let from = 0;
+      while (true) {
+        const { data, error: queryError } = await supabase
+          .from("daily_reports")
+          .select("*")
+          .order("report_date", { ascending: true })
+          .order("work_shift", { ascending: true })
+          .range(from, from + pageSize - 1);
+        if (queryError) throw queryError;
+        const page = data || [];
+        all = all.concat(page);
+        if (page.length < pageSize) break;
+        from += pageSize;
+      }
+      setRecords(all);
+    } catch (e) {
+      setError(e?.message || "No fue posible cargar los registros.");
+    } finally {
+      setLoading(false);
+    }
+  }, [supabase]);
 
-  const rows = useMemo(() => buildEnergyRows(records).filter(row =>
-    row.report_date >= startDate && row.report_date <= endDate &&
+  useEffect(() => { load(); }, [load]);
+
+  const allRows = useMemo(() => buildEnergyRows(records), [records]);
+  const rows = useMemo(() => allRows.filter(row =>
+    row.report_date >= startDate &&
+    row.report_date <= endDate &&
     (period !== "turno" || row.work_shift === shift)
-  ), [records, startDate, endDate, period, shift]);
+  ), [allRows, startDate, endDate, period, shift]);
 
   const stats = useMemo(() => {
-    const consumed = rows.reduce((sum, row) => sum + (row.consumed ?? 0), 0);
+    const realRows = rows.filter(row => row.origin === "real" && row.consumed !== null && !row.reset);
     const powers = rows.map(row => row.power).filter(value => value !== null);
     const monthly = rows.map(row => row.monthly).filter(value => value !== null);
     return {
-      consumed: rows.some(row => row.consumed !== null) ? consumed : null,
+      consumed: realRows.length ? realRows.reduce((sum, row) => sum + row.consumed, 0) : null,
       avg: powers.length ? powers.reduce((a, b) => a + b, 0) / powers.length : null,
       peak: powers.length ? Math.max(...powers) : null,
       count: rows.length,
@@ -134,46 +216,66 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     };
   }, [rows]);
 
+  function changeStartDate(value) {
+    setStartDate(value);
+    if (period === "turno" || period === "diario") setEndDate(value);
+    else if (period === "semanal") setEndDate(addDays(value, 6));
+    else if (period === "mensal") setEndDate(monthEnd(value));
+  }
   function periodChange(value) {
     setPeriod(value);
-    if (value === "diario") setEndDate(startDate);
-    if (value === "semanal") {
-      const date = new Date(startDate + "T12:00:00");
-      date.setDate(date.getDate() + 6);
-      setEndDate(date.toISOString().slice(0, 10));
-    }
-    if (value === "mensal") setEndDate(startDate.slice(0, 7) + "-" + new Date(Number(startDate.slice(0, 4)), Number(startDate.slice(5, 7)), 0).getDate().toString().padStart(2, "0"));
+    if (value === "turno" || value === "diario") setEndDate(startDate);
+    if (value === "semanal") setEndDate(addDays(startDate, 6));
+    if (value === "mensal") setEndDate(monthEnd(startDate));
   }
 
   async function exportJpg() {
-    if (!captureRef.current) return;
+    if (!captureRef.current || !rows.length) return;
     try {
-      const data = await toJpeg(captureRef.current, { quality: 0.96, pixelRatio: 2, backgroundColor: "#ffffff" });
+      const data = await toJpeg(captureRef.current, {
+        quality: 0.96, pixelRatio: 2, backgroundColor: "#ffffff",
+        cacheBust: true
+      });
       const link = document.createElement("a");
       link.download = "relatorio-energia-" + startDate + "-" + endDate + ".jpg";
       link.href = data;
       link.click();
-    } catch (e) { setError(e.message || "JPG export failed"); }
+    } catch (e) {
+      setError(e?.message || "Falha ao exportar JPG.");
+    }
   }
+
   function exportPdf() {
+    if (!rows.length) return;
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const title = words.title;
     pdf.setFontSize(18);
-    pdf.text(words.title, 14, 16);
+    pdf.text(title, 14, 16);
     pdf.setFontSize(9);
-    pdf.text(startDate + " a " + endDate + " · " + (period === "turno" ? "Turno " + shift : period), 14, 23);
+    pdf.text(startDate + " - " + endDate + " · " + (period === "turno" ? "Turno " + shift : period), 14, 23);
     pdf.setFontSize(10);
-    pdf.text(words.total + ": " + fmt(stats.consumed), 14, 34);
+    pdf.text(words.total + ": " + (stats.consumed === null ? words.unavailable : fmt(stats.consumed)), 14, 34);
     pdf.text(words.avg + ": " + fmt(stats.avg), 90, 34);
     pdf.text(words.peak + ": " + fmt(stats.peak), 165, 34);
     pdf.text(words.count + ": " + stats.count, 240, 34);
-    let y = 45;
+    const headers = [words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.source];
+    const widths = [34, 16, 28, 44, 44, 30, 48];
+    const drawHeader = y => {
+      let x = 14;
+      pdf.setFont(undefined, "bold");
+      headers.forEach((header, i) => { pdf.text(header, x, y); x += widths[i]; });
+      pdf.setFont(undefined, "normal");
+    };
+    let y = 46;
     pdf.setFontSize(8);
-    pdf.text([words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.rpm].join(" | "), 14, y);
-    y += 6;
+    drawHeader(y);
+    y += 7;
     rows.forEach(row => {
-      if (y > 190) { pdf.addPage(); y = 18; }
-      const line = [row.report_date, row.work_shift, fmt(row.power), fmt(row.consumed), fmt(row.reading), fmt(row.generators), fmt(row.rpm)].join(" | ");
-      pdf.text(line.slice(0, 180), 14, y);
+      if (y > 190) { pdf.addPage(); y = 18; drawHeader(y); y += 7; }
+      const state = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
+      const values = [row.report_date, row.work_shift, fmt(row.power), state, fmt(row.reading), fmt(row.generators), row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown];
+      let x = 14;
+      values.forEach((value, i) => { pdf.text(String(value).slice(0, 34), x, y); x += widths[i]; });
       y += 6;
     });
     pdf.save("relatorio-energia-" + startDate + "-" + endDate + ".pdf");
@@ -184,8 +286,8 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
       <div><h2 style={{ marginBottom: 4 }}>{words.title}</h2><p style={{ marginTop: 0, color: "#63756a" }}>{words.subtitle}</p></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="secondary" onClick={load} disabled={loading}>{words.refresh}</button>
-        <button type="button" onClick={exportPdf} disabled={!rows.length}>{words.pdf}</button>
-        <button type="button" onClick={exportJpg} disabled={!rows.length}>{words.jpg}</button>
+        <button type="button" onClick={exportPdf} disabled={loading || !rows.length}>{words.pdf}</button>
+        <button type="button" onClick={exportJpg} disabled={loading || !rows.length}>{words.jpg}</button>
       </div>
     </div>
     <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "end", margin: "18px 0" }}>
@@ -195,27 +297,36 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
         </select>
       </label>
       {period === "turno" && <label style={{ minWidth: 100 }}>{words.shift}<select value={shift} onChange={e => setShift(e.target.value)}><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></label>}
-      <label style={{ minWidth: 140 }}>{words.from}<input type="date" value={startDate} onChange={e => { setStartDate(e.target.value); if (period === "diario") setEndDate(e.target.value); }} /></label>
-      <label style={{ minWidth: 140 }}>{words.to}<input type="date" value={endDate} min={startDate} onChange={e => setEndDate(e.target.value)} /></label>
+      <label style={{ minWidth: 140 }}>{words.from}<input type="date" value={startDate} onChange={e => changeStartDate(e.target.value)} /></label>
+      <label style={{ minWidth: 140 }}>{words.to}<input type="date" min={startDate} value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
     </div>
     {error && <p role="alert" style={{ color: "#a73535" }}>{error}</p>}
     {loading ? <p>{words.loading}</p> : <>
       <div ref={captureRef} style={{ background: "#fff", padding: 12, borderRadius: 12 }}>
         <h3 style={{ marginTop: 0, color: "#164d35" }}>{words.title} · {startDate} — {endDate}</h3>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }}>
-          {[[words.total, stats.consumed === null ? words.unavailable : fmt(stats.consumed) + " kWh"], [words.avg, fmt(stats.avg) + " MW"], [words.peak, fmt(stats.peak) + " MW"], [words.count, String(stats.count)], [words.monthly, fmt(stats.monthly) + " kWh"]].map(([label, value]) => <div key={label} style={{ border: "1px solid #cbd8ce", borderRadius: 10, padding: 12, background: "#f8fbf8" }}><small style={{ color: "#26704b", fontWeight: 700 }}>{label}</small><strong style={{ display: "block", marginTop: 6, fontSize: 18 }}>{value}</strong></div>)}
+          {[
+            [words.total, stats.consumed === null ? words.unavailable : fmt(stats.consumed) + " kWh"],
+            [words.avg, stats.avg === null ? "—" : fmt(stats.avg) + " MW"],
+            [words.peak, stats.peak === null ? "—" : fmt(stats.peak) + " MW"],
+            [words.count, String(stats.count)],
+            [words.monthly, stats.monthly === null ? "—" : fmt(stats.monthly) + " kWh"]
+          ].map(([label, value]) => <div key={label} style={{ border: "1px solid #cbd8ce", borderRadius: 10, padding: 12, background: "#f8fbf8" }}><small style={{ color: "#26704b", fontWeight: 700 }}>{label}</small><strong style={{ display: "block", marginTop: 6, fontSize: 18 }}>{value}</strong></div>)}
         </div>
         <p style={{ color: "#607268", fontSize: 12 }}>{words.note}</p>
         {!rows.length ? <p>{words.empty}</p> : <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 760, fontSize: 13 }}>
-            <thead><tr>{[words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.rpm, words.source].map(item => <th key={item} style={{ textAlign: "left", padding: 9, background: "#164d35", color: "white" }}>{item}</th>)}</tr></thead>
-            <tbody>{rows.map(row => <tr key={row.id} style={{ borderBottom: "1px solid #dce7df" }}>
-              <td style={{ padding: 9 }}>{row.report_date}</td><td style={{ padding: 9 }}>{row.work_shift}</td><td style={{ padding: 9 }}>{fmt(row.power)}</td>
-              <td style={{ padding: 9 }}>{row.reset ? words.reset : row.consumed === null ? words.noDelta : fmt(row.consumed)}</td>
-              <td style={{ padding: 9 }}>{fmt(row.reading)}</td><td style={{ padding: 9 }}>{fmt(row.generators)}</td>
-              <td style={{ padding: 9 }}>{row.rpm === null ? words.noRpm : fmt(row.rpm)}</td>
-              <td style={{ padding: 9 }}>{row.origin === "estimated" ? words.estimated : row.reading === null ? words.unknown : words.real}</td>
-            </tr>)}</tbody>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 700, fontSize: 13 }}>
+            <thead><tr>{[words.date, words.shift, words.power, words.consumption, words.reading, words.generators, words.source].map(item => <th key={item} style={{ textAlign: "left", padding: 9, background: "#164d35", color: "white" }}>{item}</th>)}</tr></thead>
+            <tbody>{rows.map(row => {
+              const consumptionLabel = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
+              const originLabel = row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown;
+              return <tr key={row.id} style={{ borderBottom: "1px solid #dce7df" }}>
+                <td style={{ padding: 9 }}>{row.report_date}</td><td style={{ padding: 9 }}>{row.work_shift}</td>
+                <td style={{ padding: 9 }}>{row.power === null ? "—" : fmt(row.power)}</td>
+                <td style={{ padding: 9 }}>{consumptionLabel}</td><td style={{ padding: 9 }}>{fmt(row.reading)}</td>
+                <td style={{ padding: 9 }}>{fmt(row.generators)}</td><td style={{ padding: 9 }}>{originLabel}</td>
+              </tr>;
+            })}</tbody>
           </table>
         </div>}
       </div>
