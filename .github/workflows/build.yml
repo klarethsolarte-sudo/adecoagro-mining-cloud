@@ -24,3 +24,5 @@ jobs:
 # CI also validates the estimator and reset-handling updates.
 
 # Re-run after fixing shift adjacency reference.
+
+# Validate latest reset display and estimator runtime corrections.
