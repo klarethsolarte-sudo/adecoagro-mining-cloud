@@ -96,6 +96,7 @@ function buildEnergyRows(source) {
     return (row.work_shift === "B" || row.work_shift === "C") &&
       row.delta !== null && row.adjacent &&
       sourceFlag !== "estimated" &&
+      row.report.energy_consumption_is_estimated !== true &&
       row.mainOnline !== null && row.mainOnline > 0 &&
       row.containerOnline !== null;
   }).map(row => {
@@ -129,7 +130,11 @@ function buildEnergyRows(source) {
       estimatedMain = 0;
       estimatedContainer = 0;
       origin = "estimated";
-    } else if (row.mainOnline !== null && row.containerOnline !== null) {
+    } else if (
+      row.mainOnline !== null && row.containerOnline !== null &&
+      row.mainOnline >= 0 && row.mainOnline <= MAIN_MINERS_MAX &&
+      row.containerOnline >= 0 && row.containerOnline <= 300
+    ) {
       estimatedContainer = row.containerOnline * CONTAINER_KW_PER_UNIT * row.hours;
       if (row.mainOnline === 0) {
         estimatedMain = 0;
@@ -211,7 +216,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     real: "Real meter reading", estimated: "Estimated", unknown: "Not provided",
     reset: "Meter reset; delta excluded", baseline: "Baseline reading",
     noDelta: "No previous valid reading", pdf: "Export PDF", jpg: "Export JPG",
-    refresh: "Refresh", note: "Consumption is calculated from consecutive cumulative meter readings. The first record is a baseline; after a reset, the initial reading is not counted. Missing data is never replaced with invented consumption.",
+    refresh: "Refresh", note: "Real consumption uses consecutive meter readings. Missing shifts are estimated only when enough real historical calibration samples exist; otherwise the value remains unavailable.",
     unavailable: "Insufficient data to calculate consumption.", container: "Container miners"
   } : {
     title: "Relatório de energia", subtitle: "Painel independente de consumo e geração",
@@ -225,7 +230,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     real: "Leitura real", estimated: "Estimado", unknown: "Não informado",
     reset: "Reinício detectado; diferença excluída", baseline: "Leitura de referência",
     noDelta: "Sem leitura anterior válida", pdf: "Exportar PDF", jpg: "Exportar JPG",
-    refresh: "Atualizar", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Main miners (kWh)", containerPart: "Containers (kWh)", calibration: "Calibration samples", note: "O consumo real usa diferenças consecutivas. Quando falta leitura, só há estimativa com calibração histórica real; sem amostras suficientes, o valor fica indisponível.",
+    refresh: "Atualizar", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Mineradoras principais (kWh)", containerPart: "Containers (kWh)", calibration: "Amostras de calibração", note: "O consumo real usa diferenças consecutivas. Quando falta leitura, só há estimativa com calibração histórica real; sem amostras suficientes, o valor fica indisponível.",
     unavailable: "Dados insuficientes para calcular o consumo.", container: "Mineradoras container"
   };
 
@@ -287,9 +292,9 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
       peak: powers.length ? Math.max(...powers) : null,
       count: rows.length,
       monthly: monthly.length ? monthly[monthly.length - 1] : null,
-      calibration: rows.reduce((max, row) => Math.max(max, row.calibrationSamples || 0), 0)
+      calibration: allRows.reduce((max, row) => Math.max(max, row.calibrationSamples || 0), 0)
     };
-  }, [rows]);
+  }, [rows, allRows]);
 
   function changeStartDate(value) {
     setStartDate(value);
