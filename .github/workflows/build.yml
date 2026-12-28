@@ -1,0 +1,28 @@
+name: Build validation
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, feature/energy-reports-module]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Build production bundle
+        run: npm run build
+
+# CI also validates the estimator and reset-handling updates.
+
+# Re-run after fixing shift adjacency reference.
+
+# Validate latest reset display and estimator runtime corrections.

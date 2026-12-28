@@ -3,6 +3,7 @@ import { toJpeg } from "html-to-image";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { configured, supabase } from "./supabase";
+import EnergyReports from "./EnergyReports";
 
 const ADMIN = "klarethsolarte@gmail.com";
 const LOGO = "/adeco-energia.jpg.jpg";
@@ -4547,6 +4548,13 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 📁 {t.history}
               </button>
 
+              <button
+                className={activeSection === "energy" ? "menu-active" : "menu-button"}
+                onClick={() => setActiveSection("energy")}
+              >
+                ⚡ {lang === "es-419" ? "Reportes de energía" : lang === "en-US" ? "Energy reports" : "Relatório de energia"}
+              </button>
+
               {isAdmin && (
                 <>
                   <button className={activeSection === "users" ? "menu-active" : "menu-button"} onClick={() => setActiveSection("users")}>👥 {t.admin}</button>
@@ -4897,6 +4905,10 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 )}
               </form>
             </section>
+          )}
+
+          {activeSection === "energy" && (
+            <EnergyReports supabase={supabase} lang={lang} />
           )}
 
           {activeSection === "history" && (
