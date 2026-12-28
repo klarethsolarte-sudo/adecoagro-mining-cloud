@@ -75,7 +75,6 @@ function buildEnergyRows(source) {
     const priorShift = shift === "A" ? "C" : shift === "B" ? "A" : "B";
     const priorReading = getReadingFor(priorDate, priorShift);
     const explicitReset = Boolean(report.meter_reset_detected);
-    const adjacent = Boolean(priorReport);
     const delta = reading !== null && priorReading !== null && reading >= priorReading && !explicitReset
       ? reading - priorReading : null;
     const mainOnline = validNumber(report.miners_online);
