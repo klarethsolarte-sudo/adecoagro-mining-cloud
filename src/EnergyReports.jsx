@@ -57,20 +57,23 @@ function buildEnergyRows(source) {
     dateOnly(report.report_date) + "|" + String(report.work_shift).toUpperCase(),
     report
   ]));
+  function getReadingFor(date, shift) {
+    const field = SHIFT_FIELD[shift];
+    const alias = "shift_" + shift.toLowerCase() + "_consumption_kwh";
+    const shiftReport = byKey.get(date + "|" + shift);
+    const direct = validNumber(shiftReport?.[field] ?? shiftReport?.[alias]);
+    if (direct !== null || shift === "C") return direct;
+    const closingReport = byKey.get(date + "|C");
+    return validNumber(closingReport?.[field] ?? closingReport?.[alias]);
+  }
 
   const raw = ordered.map(report => {
     const shift = String(report.work_shift).toUpperCase();
     const date = dateOnly(report.report_date);
-    const reading = validNumber(
-      report[SHIFT_FIELD[shift]] ??
-      report["shift_" + shift.toLowerCase() + "_consumption_kwh"]
-    );
+    const reading = getReadingFor(date, shift);
     const priorDate = shift === "A" ? addDays(date, -1) : date;
     const priorShift = shift === "A" ? "C" : shift === "B" ? "A" : "B";
-    const priorReport = byKey.get(priorDate + "|" + priorShift);
-    const priorReading = priorReport
-      ? validNumber(priorReport[SHIFT_FIELD[priorShift]] ?? priorReport["shift_" + priorShift.toLowerCase() + "_consumption_kwh"])
-      : null;
+    const priorReading = getReadingFor(priorDate, priorShift);
     const explicitReset = Boolean(report.meter_reset_detected);
     const adjacent = Boolean(priorReport);
     const delta = reading !== null && priorReading !== null && reading >= priorReading && !explicitReset
@@ -80,7 +83,7 @@ function buildEnergyRows(source) {
     const hours = SHIFT_HOURS[shift];
     return {
       report, id: report.id || date + "-" + shift, report_date: date, work_shift: shift,
-      reading, priorReading, adjacent, delta, explicitReset,
+      reading, priorReading, adjacent: priorReading !== null, delta, explicitReset,
       reset: explicitReset || (reading !== null && priorReading !== null && reading < priorReading),
       mainOnline, containerOnline, hours,
       power: validNumber(report.power_mw),
