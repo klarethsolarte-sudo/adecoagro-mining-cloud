@@ -4158,7 +4158,7 @@ async function exportJpg(r) {
       container_availability: "Disponibilidade Container (%)",
       availability: t.availability,
       power_mw: t.power,
-      rpm_moagem: "RPM de operação da moagem",
+      rpm_moagem: lang === "pt-BR" ? "RPM de operação da moagem" : lang === "en-US" ? "Milling operating RPM" : "RPM de operación de la molienda",
      
 monthly_kwh: t.month,
 consumption_shift_a_kwh: "Consumo - Turno A (kWh)",
