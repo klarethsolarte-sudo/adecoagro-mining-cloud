@@ -3297,6 +3297,13 @@ const colors = {
           )}
 
           {metric(
+            lang === "es-419" ? "RPM DE MOLIENDA" : lang === "en-US" ? "MILLING RPM" : "RPM DA MOAGEM",
+            r.milling_rpm == null ? "-" : `${r.milling_rpm} RPM`,
+            "⚙️",
+            "#174c35"
+          )}
+
+          {metric(
             t.monthLabel,
             kwh,
             "▦",
