@@ -369,7 +369,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     y += 7;
     rows.forEach(row => {
       if (y > 190) { pdf.addPage(); y = 18; drawHeader(y); y += 7; }
-      const state = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
+      const state = row.reset ? (row.consumed !== null ? fmt(row.consumed) + " · " + words.reset : words.reset) : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
       const values = [row.report_date, row.work_shift, fmt(row.power), state, fmt(row.estimatedMain), fmt(row.estimatedContainer), fmt(row.reading), fmt(row.generators), row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown];
       let x = 14;
       values.forEach((value, i) => { pdf.text(String(value).slice(0, 34), x, y); x += widths[i]; });
@@ -418,7 +418,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
           <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 980, fontSize: 13 }}>
             <thead><tr>{[words.date, words.shift, words.power, words.consumption, words.mainPart, words.containerPart, words.reading, words.generators, words.source].map(item => <th key={item} style={{ textAlign: "left", padding: 9, background: "#164d35", color: "white" }}>{item}</th>)}</tr></thead>
             <tbody>{rows.map(row => {
-              const consumptionLabel = row.reset ? words.reset : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
+              const consumptionLabel = row.reset ? (row.consumed !== null ? fmt(row.consumed) + " · " + words.reset : words.reset) : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
               const originLabel = row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown;
               return <tr key={row.id} style={{ borderBottom: "1px solid #dce7df" }}>
                 <td style={{ padding: 9 }}>{row.report_date}</td><td style={{ padding: 9 }}>{row.work_shift}</td>
