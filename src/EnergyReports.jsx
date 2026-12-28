@@ -191,13 +191,13 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     shiftLevel: "Por turno", day: "Diario", week: "Semanal", month: "Mensual",
     loading: "Cargando registros energéticos...", empty: "No hay informes operacionales en el período seleccionado.",
     total: "Consumo calculado (kWh)", avg: "Potencia media (MW)", peak: "Potencia máxima (MW)",
-    count: "Turnos registrados", monthly: "Último acumulado mensual (kWh)", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Mineradoras principais (kWh)", containerPart: "Containers (kWh)", calibration: "Amostras de calibração",
+    count: "Turnos registrados", monthly: "Último acumulado mensual (kWh)", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Mineradoras principales (kWh)", containerPart: "Containers (kWh)", calibration: "Muestras de calibración",
     date: "Fecha", power: "Potencia (MW)", consumption: "Consumo del turno (kWh)",
     reading: "Lectura del medidor (kWh)", generators: "Generadores", source: "Origen",
     real: "Lectura real", estimated: "Estimado", unknown: "No informado",
     reset: "Reinicio detectado; diferencia excluida", baseline: "Lectura de referencia",
     noDelta: "Sin lectura anterior válida", pdf: "Exportar PDF", jpg: "Exportar JPG",
-    refresh: "Actualizar", note: "El consumo se calcula por diferencia entre lecturas acumuladas consecutivas. El primer registro es una referencia; después de un reinicio, la lectura inicial no se suma. No se inventan consumos cuando faltan datos.",
+    refresh: "Actualizar", note: "El consumo real usa diferencias consecutivas. Si falta una lectura, solo se estima con calibración histórica real; sin muestras suficientes, se informa como no disponible.",
     unavailable: "Datos insuficientes para calcular el consumo.", container: "Mineradoras container"
   } : en ? {
     title: "Energy reports", subtitle: "Independent consumption and generation dashboard",
@@ -225,7 +225,7 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     real: "Leitura real", estimated: "Estimado", unknown: "Não informado",
     reset: "Reinício detectado; diferença excluída", baseline: "Leitura de referência",
     noDelta: "Sem leitura anterior válida", pdf: "Exportar PDF", jpg: "Exportar JPG",
-    refresh: "Atualizar", note: "O consumo é calculado pela diferença entre leituras acumuladas consecutivas. O primeiro registro é uma referência; após uma reinicialização, a leitura inicial não é somada. Dados ausentes não são substituídos por consumo inventado.",
+    refresh: "Atualizar", realTotal: "Consumo real (kWh)", estimatedTotal: "Consumo estimado (kWh)", mainPart: "Main miners (kWh)", containerPart: "Containers (kWh)", calibration: "Calibration samples", note: "O consumo real usa diferenças consecutivas. Quando falta leitura, só há estimativa com calibração histórica real; sem amostras suficientes, o valor fica indisponível.",
     unavailable: "Dados insuficientes para calcular o consumo.", container: "Mineradoras container"
   };
 
