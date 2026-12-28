@@ -48,11 +48,10 @@ function buildEnergyRows(source) {
     dateOnly(a.report_date).localeCompare(dateOnly(b.report_date)) ||
     SHIFT_ORDER[String(a.work_shift).toUpperCase()] - SHIFT_ORDER[String(b.work_shift).toUpperCase()]
   );
-
-  let previousReading = null;
-  let previousDate = "";
-  let previousShift = "";
-  let resetPending = false;
+  const byKey = new Map(ordered.map(report => [
+    dateOnly(report.report_date) + "|" + String(report.work_shift).toUpperCase(),
+    report
+  ]));
 
   return ordered.map(report => {
     const shift = String(report.work_shift).toUpperCase();
@@ -61,24 +60,25 @@ function buildEnergyRows(source) {
       report[SHIFT_FIELD[shift]] ??
       report["shift_" + shift.toLowerCase() + "_consumption_kwh"]
     );
+    const priorDate = shift === "A" ? addDays(date, -1) : date;
+    const priorShift = shift === "A" ? "C" : shift === "B" ? "A" : "B";
+    const priorReport = byKey.get(priorDate + "|" + priorShift);
+    const priorReading = priorReport
+      ? validNumber(priorReport[SHIFT_FIELD[priorShift]] ?? priorReport["shift_" + priorShift.toLowerCase() + "_consumption_kwh"])
+      : null;
 
     let consumed = null;
     let reset = false;
     let baseline = false;
-
     if (reading !== null) {
-      if (previousReading === null) {
+      if (priorReading === null) {
         baseline = true;
-      } else if (reading < previousReading) {
+      } else if (reading < priorReading) {
         reset = true;
-        resetPending = true;
+        baseline = true;
       } else {
-        consumed = reading - previousReading;
-        resetPending = false;
+        consumed = reading - priorReading;
       }
-      previousReading = reading;
-      previousDate = date;
-      previousShift = shift;
     }
 
     const sourceLabel = String(report.energy_consumption_source || report.consumption_source || "").toLowerCase();
@@ -94,10 +94,7 @@ function buildEnergyRows(source) {
       monthly: validNumber(report.month_consumption_kwh ?? report.monthly_kwh),
       generators: validNumber(report.generators_online ?? report.generators_running),
       containerOnline: validNumber(report.container_miners_online),
-      origin: sourceLabel === "estimated" ? "estimated" : reading !== null ? "real" : "unknown",
-      previousDate,
-      previousShift,
-      resetPending
+      origin: sourceLabel === "estimated" ? "estimated" : reading !== null ? "real" : "unknown"
     };
   });
 }
