@@ -3,6 +3,7 @@ import { toJpeg } from "html-to-image";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { configured, supabase } from "./supabase";
+import EnergyReports from "./EnergyReports";
 
 const ADMIN = "klarethsolarte@gmail.com";
 const LOGO = "/adeco-energia.jpg.jpg";
@@ -692,6 +693,7 @@ function createBlankForm() {
     container_availability: "",
     availability: "",
     power_mw: "",
+    rpm_moagem: "",
     monthly_kwh: "",
 
     // Consumo de energía por turno
@@ -733,6 +735,7 @@ const fields = [
 
   "generators_online",
   "power_mw",
+  "rpm_moagem",
 
   // Registros e orientações do turno
   "incidents",
@@ -2141,6 +2144,7 @@ if (online > TOTAL_MINERS) {
       container_miners_online: containerOnline,
       container_availability_pct: Number(((containerOnline / TOTAL_CONTAINER_MINERS) * 100).toFixed(2)),
       power_mw: num(form.power_mw),
+      rpm_moagem: num(form.rpm_moagem),
      month_consumption_kwh: monthlyConsumptionPreview,
       meter_reset_detected: meterResetDetected || Boolean(form.meter_reset_detected),
       meter_reset_estimated_kwh: meterResetDetected
@@ -2441,6 +2445,7 @@ const consumptionB =
       container_availability: r.container_availability_pct ?? "",
       availability: r.availability_pct ?? "",
       power_mw: r.power_mw ?? "",
+      rpm_moagem: r.rpm_moagem ?? "",
       monthly_kwh: r.month_consumption_kwh ?? "",
       // Consumo de energia por turno
 consumption_shift_a_kwh: consumptionA ?? "",
@@ -4153,6 +4158,7 @@ async function exportJpg(r) {
       container_availability: "Disponibilidade Container (%)",
       availability: t.availability,
       power_mw: t.power,
+      rpm_moagem: "RPM de operação da moagem",
      
 monthly_kwh: t.month,
 consumption_shift_a_kwh: "Consumo - Turno A (kWh)",
@@ -4553,6 +4559,13 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   <button className={activeSection === "operators" ? "menu-active" : "menu-button"} onClick={() => setActiveSection("operators")}>🧑‍🔧 Gestión de Operadores</button>
                 </>
               )}
+
+              <button
+                className={activeSection === "energy" ? "menu-active" : "menu-button"}
+                onClick={() => setActiveSection("energy")}
+              >
+                ⚡ Relatório de Energia
+              </button>
 
               <button
                 className={activeSection === "profile" ? "menu-active" : "menu-button"}
@@ -4995,6 +5008,10 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                 })
               )}
             </section>
+          )}
+
+          {activeSection === "energy" && (
+            <EnergyReports reports={reports} lang={lang} />
           )}
 
           {activeSection === "operators" && isAdmin && (
