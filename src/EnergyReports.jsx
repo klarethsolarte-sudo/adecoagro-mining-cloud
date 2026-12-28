@@ -31,6 +31,11 @@ const monthEnd = value => {
   return [year, String(month).padStart(2, "0"), String(new Date(year, month, 0).getDate()).padStart(2, "0")].join("-");
 };
 
+const SHIFT_HOURS = { A: 8 + 20 / 60, B: 8, C: 7 + 40 / 60 };
+const MAIN_MINERS_MAX = 1280;
+const CONTAINER_KW_PER_UNIT = 4;
+const MIN_CALIBRATION_SAMPLES = 2;
+
 function buildEnergyRows(source) {
   const unique = new Map();
   for (const report of source || []) {
@@ -53,7 +58,7 @@ function buildEnergyRows(source) {
     report
   ]));
 
-  return ordered.map(report => {
+  const raw = ordered.map(report => {
     const shift = String(report.work_shift).toUpperCase();
     const date = dateOnly(report.report_date);
     const reading = validNumber(
@@ -66,35 +71,103 @@ function buildEnergyRows(source) {
     const priorReading = priorReport
       ? validNumber(priorReport[SHIFT_FIELD[priorShift]] ?? priorReport["shift_" + priorShift.toLowerCase() + "_consumption_kwh"])
       : null;
-
-    let consumed = null;
-    let reset = false;
-    let baseline = false;
-    if (reading !== null) {
-      if (priorReading === null) {
-        baseline = true;
-      } else if (reading < priorReading) {
-        reset = true;
-        baseline = true;
-      } else {
-        consumed = reading - priorReading;
-      }
-    }
-
-    const sourceLabel = String(report.energy_consumption_source || report.consumption_source || "").toLowerCase();
+    const explicitReset = Boolean(report.meter_reset_detected);
+    const adjacent = Boolean(priorReport);
+    const delta = reading !== null && priorReading !== null && reading >= priorReading && !explicitReset
+      ? reading - priorReading : null;
+    const mainOnline = validNumber(report.miners_online);
+    const containerOnline = validNumber(report.container_miners_online);
+    const hours = SHIFT_HOURS[shift];
     return {
-      id: report.id || date + "-" + shift,
-      report_date: date,
-      work_shift: shift,
-      reading,
-      consumed,
-      reset,
-      baseline,
+      report, id: report.id || date + "-" + shift, report_date: date, work_shift: shift,
+      reading, priorReading, adjacent, delta, explicitReset,
+      reset: explicitReset || (reading !== null && priorReading !== null && reading < priorReading),
+      mainOnline, containerOnline, hours,
       power: validNumber(report.power_mw),
       monthly: validNumber(report.month_consumption_kwh ?? report.monthly_kwh),
-      generators: validNumber(report.generators_online ?? report.generators_running),
-      containerOnline: validNumber(report.container_miners_online),
-      origin: sourceLabel === "estimated" ? "estimated" : reading !== null ? "real" : "unknown"
+      generators: validNumber(report.generators_online ?? report.generators_running)
+    };
+  });
+
+  // Calibrate only from real, adjacent B/C shift meter deltas. Never feed estimates
+  // back into the model. Remove the independently known container load first.
+  const samples = raw.filter(row => {
+    const sourceFlag = String(row.report.energy_consumption_source || row.report.consumption_source || "").toLowerCase();
+    return (row.work_shift === "B" || row.work_shift === "C") &&
+      row.delta !== null && row.adjacent &&
+      sourceFlag !== "estimated" &&
+      row.mainOnline !== null && row.mainOnline > 0 &&
+      row.containerOnline !== null;
+  }).map(row => {
+    const containerKwh = row.containerOnline * CONTAINER_KW_PER_UNIT * row.hours;
+    const mainKwh = row.delta - containerKwh;
+    return mainKwh > 0 ? mainKwh / (row.mainOnline * row.hours) : null;
+  }).filter(value => value !== null && Number.isFinite(value) && value > 0 && value < 100);
+
+  samples.sort((a, b) => a - b);
+  const calibratedKwPerMainMiner = samples.length >= MIN_CALIBRATION_SAMPLES
+    ? (samples.length % 2
+      ? samples[(samples.length - 1) / 2]
+      : (samples[samples.length / 2 - 1] + samples[samples.length / 2]) / 2)
+    : null;
+
+  return raw.map(row => {
+    const sourceFlag = String(row.report.energy_consumption_source || row.report.consumption_source || "").toLowerCase();
+    const isStopped = row.mainOnline === 0 && row.containerOnline === 0 && row.power === 0;
+    const realValid = row.delta !== null && !row.reset && sourceFlag !== "estimated";
+    let consumed = null;
+    let estimatedMain = null;
+    let estimatedContainer = null;
+    let origin = "unknown";
+    let baseline = false;
+
+    if (realValid) {
+      consumed = row.delta;
+      origin = "real";
+    } else if (isStopped) {
+      consumed = 0;
+      estimatedMain = 0;
+      estimatedContainer = 0;
+      origin = "estimated";
+    } else if (row.mainOnline !== null && row.containerOnline !== null) {
+      estimatedContainer = row.containerOnline * CONTAINER_KW_PER_UNIT * row.hours;
+      if (row.mainOnline === 0) {
+        estimatedMain = 0;
+        consumed = estimatedContainer;
+        origin = "estimated";
+      } else if (calibratedKwPerMainMiner !== null) {
+        estimatedMain = calibratedKwPerMainMiner * row.mainOnline * row.hours;
+        consumed = estimatedMain + estimatedContainer;
+        origin = "estimated";
+      } else {
+        estimatedMain = null;
+        consumed = null;
+        origin = "unknown";
+      }
+    } else if (row.reading !== null) {
+      baseline = true;
+    }
+
+    const estimatedFlag = origin === "estimated";
+    return {
+      id: row.id,
+      report_date: row.report_date,
+      work_shift: row.work_shift,
+      reading: row.reading,
+      consumed,
+      reset: row.reset,
+      baseline,
+      power: row.power,
+      monthly: row.monthly,
+      generators: row.generators,
+      containerOnline: row.containerOnline,
+      mainOnline: row.mainOnline,
+      origin,
+      estimatedMain,
+      estimatedContainer,
+      estimated: estimatedFlag,
+      calibrationSamples: samples.length,
+      calibratedKwPerMainMiner
     };
   });
 }
