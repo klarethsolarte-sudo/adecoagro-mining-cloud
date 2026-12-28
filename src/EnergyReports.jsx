@@ -118,7 +118,8 @@ function buildEnergyRows(source) {
   return raw.map(row => {
     const sourceFlag = String(row.report.energy_consumption_source || row.report.consumption_source || "").toLowerCase();
     const isStopped = row.mainOnline === 0 && row.containerOnline === 0 && row.power === 0;
-    const realValid = row.delta !== null && !row.reset && sourceFlag !== "estimated";
+    const realValid = row.delta !== null && !row.reset && sourceFlag !== "estimated" &&
+      row.report.energy_consumption_is_estimated !== true;
     let consumed = null;
     let estimatedMain = null;
     let estimatedContainer = null;
@@ -133,6 +134,17 @@ function buildEnergyRows(source) {
       estimatedMain = 0;
       estimatedContainer = 0;
       origin = "estimated";
+    } else if (row.reset && validNumber(row.report.meter_reset_estimated_kwh) !== null &&
+      validNumber(row.report.meter_reset_estimated_kwh) > 0) {
+      consumed = validNumber(row.report.meter_reset_estimated_kwh);
+      origin = "estimated";
+      if (row.containerOnline !== null && row.containerOnline >= 0 && row.containerOnline <= 300) {
+        const containerEstimate = row.containerOnline * CONTAINER_KW_PER_UNIT * row.hours;
+        if (containerEstimate <= consumed) {
+          estimatedContainer = containerEstimate;
+          estimatedMain = consumed - containerEstimate;
+        }
+      }
     } else if (
       row.mainOnline !== null && row.containerOnline !== null &&
       row.mainOnline >= 0 && row.mainOnline <= MAIN_MINERS_MAX &&
