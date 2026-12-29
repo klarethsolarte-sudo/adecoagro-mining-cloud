@@ -3717,52 +3717,34 @@ const colors = {
 
 
 async function captureReportJpg(r) {
-  if (!r?.id) {
-    throw new Error("No se identificó el informe.");
-  }
+  if (!r?.id) throw new Error("No se identificó el informe.");
 
-  // Esperar a que React termine de dibujar el informe.
+  // Esperar a que React termine de montar el informe exportable.
   await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
-    )
+    requestAnimationFrame(() => requestAnimationFrame(resolve))
   );
 
-  // Priorizar el informe preparado para exportación.
   const node =
     document.getElementById(`saved-report-capture-${r.id}`) ||
     document.getElementById(`report-${r.id}`);
 
-  if (!node) {
-    throw new Error("No se encontró el informe para capturar.");
-  }
+  if (!node) throw new Error("No se encontró el informe para capturar.");
 
-  // Esperar a que carguen las fuentes.
-  if (document.fonts?.ready) {
-    await document.fonts.ready;
-  }
+  if (document.fonts?.ready) await document.fonts.ready;
 
-  // Esperar a que carguen las imágenes.
   await Promise.all(
     Array.from(node.querySelectorAll("img")).map(img =>
-      img.decode
-        ? img.decode().catch(() => {})
-        : Promise.resolve()
+      img.decode ? img.decode().catch(() => {}) : Promise.resolve()
     )
   );
 
-  await new Promise(resolve =>
-    requestAnimationFrame(() =>
-      requestAnimationFrame(resolve)
-    )
-  );
-
-  // Guardar los estilos originales.
-  const originalStyle = node.getAttribute("style");
+  const originalNodeStyle = node.getAttribute("style");
+  const reportContent = node.querySelector(".report");
+  const originalReportStyle = reportContent?.getAttribute("style") ?? null;
 
   try {
-    // Colocar temporalmente el informe en el origen
-    // para evitar desplazamientos durante la captura.
+    // El escenario queda por encima del fondo (no detrás de la página),
+    // pero debajo de la ventana modal. Esto evita capturas vacías en móvil.
     Object.assign(node.style, {
       position: "fixed",
       left: "0px",
@@ -3779,11 +3761,9 @@ async function captureReportJpg(r) {
       overflow: "visible",
       boxSizing: "border-box",
       background: "#ffffff",
-      zIndex: "-1"
+      zIndex: "0",
+      pointerEvents: "none"
     });
-
-    // Ajustar el informe interior si existe.
-    const reportContent = node.querySelector(".report");
 
     if (reportContent) {
       Object.assign(reportContent.style, {
@@ -3797,39 +3777,25 @@ async function captureReportJpg(r) {
     }
 
     await new Promise(resolve =>
-      requestAnimationFrame(() =>
-        requestAnimationFrame(resolve)
-      )
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
     );
 
-    // Medir el documento completo.
-    const width = Math.ceil(
-      Math.max(
-        node.scrollWidth,
-        node.getBoundingClientRect().width
-      )
-    );
-
-    const height = Math.ceil(
-      Math.max(
-        node.scrollHeight,
-        node.getBoundingClientRect().height
-      )
-    );
+    const bounds = node.getBoundingClientRect();
+    const width = Math.ceil(Math.max(node.scrollWidth, bounds.width));
+    const height = Math.ceil(Math.max(node.scrollHeight, bounds.height));
 
     if (!width || !height) {
-      throw new Error("El informe no tiene dimensiones válidas.");
+      throw new Error("El informe no tiene dimensiones válidas para exportar.");
     }
 
-    // Generar la imagen JPG completa.
+    // Evitar canvas 3x, que puede exceder el límite de memoria del navegador
+    // Android y hacer fallar simultáneamente JPG, PDF y QR.
     const dataUrl = await toJpeg(node, {
-      quality: 0.96,
+      quality: 0.94,
       backgroundColor: "#ffffff",
       width,
       height,
-      canvasWidth: width * 3,
-      canvasHeight: height * 3,
-      pixelRatio: 3,
+      pixelRatio: 2,
       cacheBust: true,
       style: {
         position: "relative",
@@ -3841,19 +3807,19 @@ async function captureReportJpg(r) {
       }
     });
 
-    return {
-      dataUrl,
-      width,
-      height
-    };
-
-  } finally {
-    // Restaurar los estilos originales.
-    if (originalStyle === null) {
-      node.removeAttribute("style");
-    } else {
-      node.setAttribute("style", originalStyle);
+    if (!dataUrl || !dataUrl.startsWith("data:image/jpeg")) {
+      throw new Error("El navegador no pudo convertir el informe en una imagen JPG.");
     }
+
+    return { dataUrl, width, height };
+  } finally {
+    if (reportContent) {
+      if (originalReportStyle === null) reportContent.removeAttribute("style");
+      else reportContent.setAttribute("style", originalReportStyle);
+    }
+
+    if (originalNodeStyle === null) node.removeAttribute("style");
+    else node.setAttribute("style", originalNodeStyle);
   }
 }
 
