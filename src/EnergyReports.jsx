@@ -341,40 +341,129 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
 
   function exportPdf() {
     if (!rows.length) return;
+
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 16;
     const title = words.title;
+
+    pdf.setFont("helvetica", "bold");
     pdf.setFontSize(18);
-    pdf.text(title, 14, 16);
+    pdf.setTextColor(22, 77, 53);
+    pdf.text(title, margin, 16);
+
+    pdf.setFont("helvetica", "normal");
     pdf.setFontSize(9);
-    pdf.text(startDate + " - " + endDate + " · " + (period === "turno" ? "Turno " + shift : period), 14, 23);
-    pdf.setFontSize(10);
-    pdf.text(words.total + ": " + (stats.consumed === null ? words.unavailable : fmt(stats.consumed)), 14, 34);
-    pdf.text(words.avg + ": " + fmt(stats.avg), 90, 34);
-    pdf.text(words.peak + ": " + fmt(stats.peak), 165, 34);
-    pdf.text(words.count + ": " + stats.count, 240, 34);
-    pdf.text(words.realTotal + ": " + fmt(stats.realTotal), 14, 40);
-    pdf.text(words.estimatedTotal + ": " + fmt(stats.estimatedTotal), 90, 40);
-    pdf.text(words.calibration + ": " + stats.calibration, 180, 40);
-    const headers = [words.date, words.shift, words.power, words.consumption, words.mainPart, words.containerPart, words.reading, words.generators, words.source];
-    const widths = [28, 12, 22, 32, 32, 30, 34, 24, 38];
-    const drawHeader = y => {
-      let x = 14;
-      pdf.setFont(undefined, "bold");
-      headers.forEach((header, i) => { pdf.text(header, x, y); x += widths[i]; });
-      pdf.setFont(undefined, "normal");
-    };
-    let y = 52;
-    pdf.setFontSize(8);
-    drawHeader(y);
-    y += 7;
+    pdf.setTextColor(85, 103, 93);
+    pdf.text(startDate + " - " + endDate + " · " + (period === "turno" ? "Turno " + shift : period), margin, 23);
+
+    pdf.setFontSize(9);
+    pdf.setTextColor(35, 55, 45);
+    pdf.text(words.total + ": " + (stats.consumed === null ? words.unavailable : fmt(stats.consumed)), margin, 34);
+    pdf.text(words.avg + ": " + fmt(stats.avg), 88, 34);
+    pdf.text(words.peak + ": " + fmt(stats.peak), 158, 34);
+    pdf.text(words.count + ": " + stats.count, 228, 34);
+    pdf.text(words.realTotal + ": " + fmt(stats.realTotal), margin, 41);
+    pdf.text(words.estimatedTotal + ": " + fmt(stats.estimatedTotal), 88, 41);
+    pdf.text(words.calibration + ": " + stats.calibration, 190, 41);
+
+    // Colunas independentes e com largura reservada para cada categoria.
+    const headers = [
+      words.date, words.shift, words.power, words.consumption,
+      words.mainPart, words.containerPart, words.reading,
+      words.generators, words.source
+    ];
+    const availableWidth = pageWidth - margin * 2;
+    const baseWidths = [28, 14, 20, 31, 38, 38, 34, 22, 40];
+    const baseTotal = baseWidths.reduce((sum, width) => sum + width, 0);
+    const widths = baseWidths.map(width => width * availableWidth / baseTotal);
+    const headerHeight = 13;
+    const lineHeight = 4.2;
+    const cellPadding = 2.2;
+
+    function drawTableHeader(y) {
+      let x = margin;
+      pdf.setFillColor(22, 77, 53);
+      pdf.setDrawColor(210, 222, 214);
+      pdf.setLineWidth(0.25);
+      headers.forEach((header, index) => {
+        const width = widths[index];
+        pdf.rect(x, y, width, headerHeight, "FD");
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(7.5);
+        pdf.setTextColor(255, 255, 255);
+        const lines = pdf.splitTextToSize(String(header), width - cellPadding * 2);
+        pdf.text(lines.slice(0, 2), x + cellPadding, y + 4.8, { lineHeightFactor: 1.15 });
+        x += width;
+      });
+      pdf.setTextColor(35, 55, 45);
+      return y + headerHeight;
+    }
+
+    function rowValues(row) {
+      const consumptionLabel = row.reset
+        ? (row.consumed !== null ? fmt(row.consumed) + " · " + words.reset : words.reset)
+        : row.consumed !== null ? fmt(row.consumed)
+        : row.baseline ? words.baseline : words.noDelta;
+      const originLabel = row.origin === "real" ? words.real
+        : row.origin === "estimated" ? words.estimated : words.unknown;
+      return [
+        row.report_date,
+        row.work_shift,
+        fmt(row.power),
+        consumptionLabel,
+        fmt(row.estimatedMain),
+        fmt(row.estimatedContainer),
+        fmt(row.reading),
+        fmt(row.generators),
+        originLabel
+      ];
+    }
+
+    function drawRow(row, y) {
+      const values = rowValues(row);
+      const wrapped = values.map((value, index) =>
+        pdf.splitTextToSize(String(value), widths[index] - cellPadding * 2)
+      );
+      const maxLines = Math.max(1, ...wrapped.map(lines => lines.length));
+      const rowHeight = Math.max(9, maxLines * lineHeight + cellPadding * 2);
+
+      let x = margin;
+      pdf.setDrawColor(215, 226, 218);
+      pdf.setLineWidth(0.2);
+      wrapped.forEach((lines, index) => {
+        const width = widths[index];
+        if (row.work_shift === "A" || row.work_shift === "C") {
+          pdf.setFillColor(248, 251, 248);
+          pdf.rect(x, y, width, rowHeight, "FD");
+        } else {
+          pdf.rect(x, y, width, rowHeight, "D");
+        }
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7.2);
+        pdf.setTextColor(38, 54, 45);
+        pdf.text(lines, x + cellPadding, y + cellPadding + 2.5, { lineHeightFactor: 1.15 });
+        x += width;
+      });
+      return y + rowHeight;
+    }
+
+    let y = 50;
+    y = drawTableHeader(y);
     rows.forEach(row => {
-      if (y > 190) { pdf.addPage(); y = 18; drawHeader(y); y += 7; }
-      const state = row.reset ? (row.consumed !== null ? fmt(row.consumed) + " · " + words.reset : words.reset) : row.consumed !== null ? fmt(row.consumed) : row.baseline ? words.baseline : words.noDelta;
-      const values = [row.report_date, row.work_shift, fmt(row.power), state, fmt(row.estimatedMain), fmt(row.estimatedContainer), fmt(row.reading), fmt(row.generators), row.origin === "real" ? words.real : row.origin === "estimated" ? words.estimated : words.unknown];
-      let x = 14;
-      values.forEach((value, i) => { pdf.text(String(value).slice(0, 34), x, y); x += widths[i]; });
-      y += 6;
+      const estimatedLines = rowValues(row).map((value, index) =>
+        pdf.splitTextToSize(String(value), widths[index] - cellPadding * 2).length
+      );
+      const estimatedHeight = Math.max(9, Math.max(1, ...estimatedLines) * lineHeight + cellPadding * 2);
+      if (y + estimatedHeight > pageHeight - 12) {
+        pdf.addPage();
+        y = 15;
+        y = drawTableHeader(y);
+      }
+      y = drawRow(row, y);
     });
+
     pdf.save("relatorio-energia-" + startDate + "-" + endDate + ".pdf");
   }
 
