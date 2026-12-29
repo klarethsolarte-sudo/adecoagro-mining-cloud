@@ -339,65 +339,117 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
     }
   }
 
-  function exportPdf() {
+  async function exportPdf() {
     if (!rows.length) return;
 
     const pdf = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 16;
-    const title = words.title;
+    const margin = 12;
+    const green = [18, 76, 51];
+    const gold = [207, 160, 49];
+    const ink = [38, 54, 45];
+    const pale = [246, 249, 246];
+    const reportPeriod = startDate + " - " + endDate + " · " +
+      (period === "turno" ? "Turno " + shift : period === "diario" ? words.day : period === "semanal" ? words.week : words.month);
 
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(18);
-    pdf.setTextColor(22, 77, 53);
-    pdf.text(title, margin, 16);
+    // Usa o logotipo institucional já presente no projeto; mantém o cabeçalho mesmo
+    // se o navegador não conseguir carregar a imagem por algum motivo.
+    const logo = await new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => resolve(null);
+      image.src = "/adeco-energia.jpg.jpg";
+    });
 
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(9);
-    pdf.setTextColor(85, 103, 93);
-    pdf.text(startDate + " - " + endDate + " · " + (period === "turno" ? "Turno " + shift : period), margin, 23);
+    function drawMasthead() {
+      pdf.setFillColor(255, 255, 255);
+      pdf.rect(0, 0, pageWidth, 34, "F");
+      pdf.setDrawColor(...gold);
+      pdf.setLineWidth(1.1);
+      pdf.line(margin, 34, pageWidth - margin, 34);
 
-    pdf.setFontSize(9);
-    pdf.setTextColor(35, 55, 45);
-    pdf.text(words.total + ": " + (stats.consumed === null ? words.unavailable : fmt(stats.consumed)), margin, 34);
-    pdf.text(words.avg + ": " + fmt(stats.avg), 88, 34);
-    pdf.text(words.peak + ": " + fmt(stats.peak), 158, 34);
-    pdf.text(words.count + ": " + stats.count, 228, 34);
-    pdf.text(words.realTotal + ": " + fmt(stats.realTotal), margin, 41);
-    pdf.text(words.estimatedTotal + ": " + fmt(stats.estimatedTotal), 88, 41);
-    pdf.text(words.calibration + ": " + stats.calibration, 190, 41);
+      if (logo) {
+        try { pdf.addImage(logo, "JPEG", margin, 6, 28, 23, undefined, "FAST"); } catch (_) {}
+      }
+      pdf.setTextColor(...green);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(15);
+      pdf.text("ADECOAGRO", 44, 14);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.text("Energia em crescimento", 44, 20);
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(9);
+      pdf.text("MINING CLOUD", 44, 27);
 
-    // Colunas independentes e com largura reservada para cada categoria.
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(17);
+      pdf.text(words.title, pageWidth - margin, 14, { align: "right" });
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8);
+      pdf.setTextColor(91, 108, 98);
+      pdf.text(words.subtitle, pageWidth - margin, 21, { align: "right" });
+      pdf.text(reportPeriod, pageWidth - margin, 27, { align: "right" });
+    }
+
+    function drawMetricCard(x, y, width, label, value) {
+      pdf.setFillColor(...pale);
+      pdf.setDrawColor(204, 218, 208);
+      pdf.setLineWidth(0.35);
+      pdf.roundedRect(x, y, width, 17, 2, 2, "FD");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(7);
+      pdf.setTextColor(...green);
+      pdf.text(pdf.splitTextToSize(String(label), width - 5).slice(0, 2), x + 2.5, y + 5);
+      pdf.setFontSize(10);
+      pdf.setTextColor(...ink);
+      pdf.text(pdf.splitTextToSize(String(value), width - 5).slice(0, 1), x + 2.5, y + 13);
+    }
+
     const headers = [
       words.date, words.shift, words.power, words.consumption,
       words.mainPart, words.containerPart, words.reading,
       words.generators, words.source
     ];
     const availableWidth = pageWidth - margin * 2;
-    const baseWidths = [28, 14, 20, 31, 38, 38, 34, 22, 40];
+    const baseWidths = [27, 13, 20, 32, 39, 39, 34, 22, 39];
     const baseTotal = baseWidths.reduce((sum, width) => sum + width, 0);
     const widths = baseWidths.map(width => width * availableWidth / baseTotal);
-    const headerHeight = 13;
-    const lineHeight = 4.2;
-    const cellPadding = 2.2;
+    const headerHeight = 11;
+    const lineHeight = 4.1;
+    const cellPadding = 2;
 
     function drawTableHeader(y) {
       let x = margin;
-      pdf.setFillColor(22, 77, 53);
-      pdf.setDrawColor(210, 222, 214);
+      const mainX = margin + widths.slice(0, 4).reduce((sum, width) => sum + width, 0);
+      const containerX = mainX + widths[4];
+      const groupHeight = 8;
+
+      pdf.setFillColor(...green);
+      pdf.roundedRect(mainX, y, widths[4], groupHeight, 1.2, 1.2, "F");
+      pdf.roundedRect(containerX, y, widths[5], groupHeight, 1.2, 1.2, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(7);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(words.mainPart, mainX + widths[4] / 2, y + 5.2, { align: "center", maxWidth: widths[4] - 3 });
+      pdf.text(words.container, containerX + widths[5] / 2, y + 5.2, { align: "center", maxWidth: widths[5] - 3 });
+
+      y += groupHeight + 1;
+      pdf.setDrawColor(205, 218, 209);
       pdf.setLineWidth(0.25);
       headers.forEach((header, index) => {
         const width = widths[index];
+        pdf.setFillColor(...green);
         pdf.rect(x, y, width, headerHeight, "FD");
         pdf.setFont("helvetica", "bold");
-        pdf.setFontSize(7.5);
+        pdf.setFontSize(7);
         pdf.setTextColor(255, 255, 255);
         const lines = pdf.splitTextToSize(String(header), width - cellPadding * 2);
-        pdf.text(lines.slice(0, 2), x + cellPadding, y + 4.8, { lineHeightFactor: 1.15 });
+        pdf.text(lines.slice(0, 2), x + cellPadding, y + 4.2, { lineHeightFactor: 1.1 });
         x += width;
       });
-      pdf.setTextColor(35, 55, 45);
+      pdf.setTextColor(...ink);
       return y + headerHeight;
     }
 
@@ -409,60 +461,99 @@ export default function EnergyReports({ supabase, lang = "pt-BR" }) {
       const originLabel = row.origin === "real" ? words.real
         : row.origin === "estimated" ? words.estimated : words.unknown;
       return [
-        row.report_date,
-        row.work_shift,
-        fmt(row.power),
-        consumptionLabel,
-        fmt(row.estimatedMain),
-        fmt(row.estimatedContainer),
-        fmt(row.reading),
-        fmt(row.generators),
-        originLabel
+        row.report_date, row.work_shift, fmt(row.power), consumptionLabel,
+        fmt(row.estimatedMain), fmt(row.estimatedContainer), fmt(row.reading),
+        fmt(row.generators), originLabel
       ];
     }
 
-    function drawRow(row, y) {
-      const values = rowValues(row);
-      const wrapped = values.map((value, index) =>
-        pdf.splitTextToSize(String(value), widths[index] - cellPadding * 2)
-      );
-      const maxLines = Math.max(1, ...wrapped.map(lines => lines.length));
-      const rowHeight = Math.max(9, maxLines * lineHeight + cellPadding * 2);
-
-      let x = margin;
-      pdf.setDrawColor(215, 226, 218);
-      pdf.setLineWidth(0.2);
-      wrapped.forEach((lines, index) => {
-        const width = widths[index];
-        if (row.work_shift === "A" || row.work_shift === "C") {
-          pdf.setFillColor(248, 251, 248);
-          pdf.rect(x, y, width, rowHeight, "FD");
-        } else {
-          pdf.rect(x, y, width, rowHeight, "D");
-        }
-        pdf.setFont("helvetica", "normal");
-        pdf.setFontSize(7.2);
-        pdf.setTextColor(38, 54, 45);
-        pdf.text(lines, x + cellPadding, y + cellPadding + 2.5, { lineHeightFactor: 1.15 });
-        x += width;
-      });
-      return y + rowHeight;
-    }
-
-    let y = 50;
-    y = drawTableHeader(y);
-    rows.forEach(row => {
-      const estimatedLines = rowValues(row).map((value, index) =>
+    function rowHeightFor(row) {
+      const lines = rowValues(row).map((value, index) =>
         pdf.splitTextToSize(String(value), widths[index] - cellPadding * 2).length
       );
-      const estimatedHeight = Math.max(9, Math.max(1, ...estimatedLines) * lineHeight + cellPadding * 2);
-      if (y + estimatedHeight > pageHeight - 12) {
+      return Math.max(9, Math.max(1, ...lines) * lineHeight + cellPadding * 2);
+    }
+
+    function drawRow(row, y) {
+      const wrapped = rowValues(row).map((value, index) =>
+        pdf.splitTextToSize(String(value), widths[index] - cellPadding * 2)
+      );
+      const height = rowHeightFor(row);
+      let x = margin;
+      pdf.setDrawColor(210, 222, 214);
+      pdf.setLineWidth(0.22);
+      wrapped.forEach((lines, index) => {
+        const width = widths[index];
+        if (index === 4) pdf.setFillColor(242, 248, 243);
+        else if (index === 5) pdf.setFillColor(250, 247, 237);
+        else if (row.work_shift === "A" || row.work_shift === "C") pdf.setFillColor(249, 251, 249);
+        else pdf.setFillColor(255, 255, 255);
+        pdf.rect(x, y, width, height, "FD");
+        pdf.setFont("helvetica", "normal");
+        pdf.setFontSize(7.1);
+        pdf.setTextColor(...ink);
+        pdf.text(lines, x + cellPadding, y + cellPadding + 2.4, { lineHeightFactor: 1.12 });
+        x += width;
+      });
+      return y + height;
+    }
+
+    function drawFooter() {
+      pdf.setDrawColor(...gold);
+      pdf.setLineWidth(0.5);
+      pdf.line(margin, pageHeight - 8, pageWidth - margin, pageHeight - 8);
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7);
+      pdf.setTextColor(93, 108, 99);
+      pdf.text("ADECOAGRO MINING CLOUD · Energia em crescimento", margin, pageHeight - 4);
+      pdf.text(String(pdf.internal.getCurrentPageInfo().pageNumber), pageWidth - margin, pageHeight - 4, { align: "right" });
+    }
+
+    function drawPageIntro() {
+      drawMasthead();
+      const gap = 4;
+      const cardWidth = (availableWidth - gap * 3) / 4;
+      const cards = [
+        [words.total, stats.consumed === null ? words.unavailable : fmt(stats.consumed) + " kWh"],
+        [words.realTotal, fmt(stats.realTotal) + " kWh"],
+        [words.estimatedTotal, fmt(stats.estimatedTotal) + " kWh"],
+        [words.monthly, stats.monthly === null ? "—" : fmt(stats.monthly) + " kWh"],
+        [words.avg, stats.avg === null ? "—" : fmt(stats.avg) + " MW"],
+        [words.peak, stats.peak === null ? "—" : fmt(stats.peak) + " MW"],
+        [words.count, String(stats.count)],
+        [words.calibration, String(stats.calibration)]
+      ];
+      cards.forEach((card, index) => {
+        const row = Math.floor(index / 4);
+        const column = index % 4;
+        drawMetricCard(margin + column * (cardWidth + gap), 39 + row * 20, cardWidth, card[0], card[1]);
+      });
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(7);
+      pdf.setTextColor(91, 108, 98);
+      const noteLines = pdf.splitTextToSize(words.note, availableWidth);
+      pdf.text(noteLines.slice(0, 2), margin, 81);
+      return 85;
+    }
+
+    let y = drawPageIntro();
+    y = drawTableHeader(y);
+    rows.forEach(row => {
+      const needed = rowHeightFor(row);
+      if (y + needed > pageHeight - 12) {
+        drawFooter();
         pdf.addPage();
-        y = 15;
-        y = drawTableHeader(y);
+        drawMasthead();
+        y = 39;
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(9);
+        pdf.setTextColor(...green);
+        pdf.text(words.title + " · " + reportPeriod, margin, y);
+        y = drawTableHeader(y + 4);
       }
       y = drawRow(row, y);
     });
+    drawFooter();
 
     pdf.save("relatorio-energia-" + startDate + "-" + endDate + ".pdf");
   }
