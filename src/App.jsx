@@ -5088,6 +5088,27 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                   </div>
 
                   <div className="userrow-actions">
+                    {u.role === "operator" && u.has_personal_email === false && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={async () => {
+                          if (!window.confirm("¿Promover la cuenta de " + (u.full_name || "este usuario") + " a administrador? La cuenta existente conservará su acceso y contraseña.")) return;
+                          const { data: promotionData, error: promotionError } = await supabase.rpc(
+                            "promote_no_email_user_to_admin_by_id",
+                            { p_user_id: u.id }
+                          );
+                          if (promotionError || !promotionData?.success) {
+                            setNotice("No se pudo promover la cuenta: " + (promotionError?.message || promotionData?.message || "Error desconocido."));
+                            return;
+                          }
+                          setNotice((u.full_name || "La cuenta") + " ahora tiene rol de administrador.");
+                          await loadUsers();
+                        }}
+                      >
+                        Promover a administrador
+                      </button>
+                    )}
                     {u.role !== "admin" && (
                       <>
                         <button onClick={() => statusChange(u.id, "approved")}>
