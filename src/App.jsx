@@ -102,7 +102,7 @@ const translations = {
     "shiftLabel": "TURNO",
     "noRestLabel": "Sem descanso",
     "mainAdmin": "Administrador principal",
-    "accountLimit": "Limite planejado: 1 administrador + 9 operadores.",
+    "accountLimit": "Limite planejado: Administradores adicionales y hasta 9 operadores.",
     "approve": "Aprovar",
     "block": "Bloquear",
     "assignTempPassword": "Definir senha temporária",
@@ -1049,6 +1049,7 @@ const [authPassword, setAuthPassword] = useState("");
 const [usernameToSet, setUsernameToSet] = useState("");
 const [usernameSaving, setUsernameSaving] = useState(false);
 const [newOperatorName, setNewOperatorName] = useState("");
+const [newOperatorRole, setNewOperatorRole] = useState("operator");
 const [newOperatorHasEmail, setNewOperatorHasEmail] = useState(true);
 const [newOperatorEmail, setNewOperatorEmail] = useState("");
 const [newOperatorPassword, setNewOperatorPassword] = useState("");
@@ -1673,6 +1674,27 @@ async function loadReports() {
         return;
       }
 
+      if (newOperatorRole === "admin") {
+        const { data: roleData, error: roleError } = await supabase.rpc(
+          "promote_no_email_user_to_admin",
+          { p_login_code: data.loginCode }
+        );
+
+        if (roleError || !roleData?.success) {
+          setNotice(
+            "La cuenta fue creada, pero no se pudo asignar el rol de administrador. " +
+            (roleError?.message || roleData?.message || "Aplica la migración administrativa y vuelve a intentarlo.")
+          );
+          setCreatedOperatorAccess({
+            fullName,
+            loginCode: data.loginCode,
+            temporaryPassword: newOperatorPassword
+          });
+          await loadUsers();
+          return;
+        }
+      }
+
       setCreatedOperatorAccess({
         fullName,
         loginCode: data.loginCode,
@@ -1681,8 +1703,13 @@ async function loadReports() {
       setNewOperatorName("");
       setNewOperatorEmail("");
       setNewOperatorPassword("");
+      setNewOperatorRole("operator");
       setNewOperatorHasEmail(true);
-      setNotice(data.message || "Operador creado correctamente.");
+      setNotice(
+        newOperatorRole === "admin"
+          ? "Administrador creado y aprobado correctamente."
+          : data.message || "Operador creado correctamente."
+      );
       await loadUsers();
     } catch (error) {
       console.error("Error creando operador:", error);
@@ -4974,9 +5001,22 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
               </p>
 
               <section className="panel" style={{ marginBottom: "18px" }}>
-                <h3>Crear nuevo operador</h3>
-                <p>Máximo permitido: 9 operadores. La cuenta deberá cambiar la contraseña temporal en su primer acceso.</p>
+                <h3>Crear nueva cuenta</h3>
+                <p>Las cuentas sin correo reciben un código inicial y una contraseña temporal. En el primer acceso deberán cambiar la contraseña y elegir un nombre de usuario.</p>
                 <form onSubmit={createOperator}>
+                  <label>
+                    Tipo de cuenta
+                    <select
+                      value={newOperatorRole}
+                      onChange={e => {
+                        setNewOperatorRole(e.target.value);
+                        if (e.target.value === "admin") setNewOperatorHasEmail(false);
+                      }}
+                    >
+                      <option value="operator">Operador</option>
+                      <option value="admin">Administrador adicional</option>
+                    </select>
+                  </label>
                   <label>
                     Nombre completo
                     <input
@@ -4988,7 +5028,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                     />
                   </label>
                   <label>
-                    ¿El operador tiene correo personal?
+                    ¿La persona tiene correo personal?
                     <select
                       value={newOperatorHasEmail ? "yes" : "no"}
                       onChange={e => setNewOperatorHasEmail(e.target.value === "yes")}
@@ -5022,7 +5062,7 @@ consumption_shift_c_kwh: "Consumo - Turno C (kWh)",
                     />
                   </label>
                   <button type="submit" disabled={createOperatorLoading}>
-                    {createOperatorLoading ? "Creando operador..." : "Crear cuenta de operador"}
+                    {createOperatorLoading ? "Creando cuenta..." : newOperatorRole === "admin" ? "Crear administrador" : "Crear cuenta de operador"}
                   </button>
                 </form>
                 {createdOperatorAccess && (
