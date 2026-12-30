@@ -3865,14 +3865,24 @@ async function generateQR(r) {
 
   try {
     if (!r?.id) throw new Error("No se identificó el informe.");
+    if (!configured || !supabase) {
+      throw new Error("Supabase no está configurado. Verifica VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.");
+    }
 
     // Capturar el informe completo como JPG, compatible con el bucket público.
     const { dataUrl } = await captureReportJpg(r);
+    if (!dataUrl || !dataUrl.startsWith("data:image/jpeg")) {
+      throw new Error("La captura del informe no produjo una imagen JPG válida.");
+    }
+
     const response = await fetch(dataUrl);
+    if (!response.ok) {
+      throw new Error("No se pudo convertir la captura del informe a JPG.");
+    }
     const imageBlob = await response.blob();
 
     if (!imageBlob.size || imageBlob.type !== "image/jpeg") {
-      throw new Error("No se pudo crear la imagen JPG del informe.");
+      throw new Error("La imagen JPG del informe está vacía o tiene un formato inválido.");
     }
 
     const objectPath = `${r.id}/qr-${Date.now()}.jpg`;
@@ -3884,35 +3894,53 @@ async function generateQR(r) {
         upsert: false
       });
 
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      throw new Error(
+        uploadError.message ||
+        uploadError.error ||
+        "Supabase rechazó la carga de la imagen. Verifica el bucket public-report-images y sus políticas de Storage."
+      );
+    }
 
     const { data: publicData } = supabase.storage
       .from("public-report-images")
       .getPublicUrl(objectPath);
 
     if (!publicData?.publicUrl) {
-      throw new Error("No se pudo obtener el enlace público de la imagen.");
+      throw new Error("Supabase no devolvió el enlace público de la imagen.");
     }
 
-    const check = await fetch(publicData.publicUrl, {
-      method: "GET",
-      cache: "no-store"
-    });
-    if (!check.ok) {
-      throw new Error("La imagen se guardó, pero el bucket no permite abrirla públicamente. Revisa el acceso público de public-report-images en Supabase.");
-    }
-
+    // No hacer fetch de comprobación: el navegador puede bloquear esa lectura
+    // por CORS aunque el objeto sea público. El QR codifica el enlace de Storage.
     const image = await QRCode.toDataURL(publicData.publicUrl, {
       width: 360,
       margin: 2,
       errorCorrectionLevel: "H"
     });
 
+    if (!image || !image.startsWith("data:image/")) {
+      throw new Error("La biblioteca QR no devolvió una imagen válida.");
+    }
+
     setPublicReportUrl(publicData.publicUrl);
     setQrImage(image);
   } catch (error) {
     console.error("Error al generar el QR del informe:", error);
-    setQrError(error?.message || "Error desconocido al generar el QR.");
+    let detail = "";
+    if (typeof error === "string") {
+      detail = error;
+    } else if (error?.message) {
+      detail = error.message;
+    } else if (error?.error_description) {
+      detail = error.error_description;
+    } else {
+      try {
+        detail = JSON.stringify(error);
+      } catch {
+        detail = String(error);
+      }
+    }
+    setQrError(detail || "No fue posible generar el QR. Revisa la consola del navegador para ver el detalle técnico.");
   }
 }
 
