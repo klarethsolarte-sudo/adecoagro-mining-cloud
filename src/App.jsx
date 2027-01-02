@@ -2664,8 +2664,12 @@ function calculateMeterConsumption(allReports, targetMonth) {
   for (const date of dates) {
     const reportMonth = date.slice(0, 7);
     if (activeMonth !== reportMonth) {
+      // Reinicia apenas o acumulado mensal. A última leitura física do
+      // medidor é preservada para calcular corretamente o primeiro turno
+      // do novo mês sem perder a continuidade entre as medições.
       activeMonth = reportMonth;
-      lastReading = null;
+      monthlyTotal = 0;
+      monthlyHasConsumption = false;
     }
 
     const dayReports = grouped.get(date);
@@ -2704,7 +2708,7 @@ function calculateMeterConsumption(allReports, targetMonth) {
         daily.hasConsumption = true;
         daily.estimated = false;
         if (date.slice(0, 7) === targetMonth) {
-          monthlyTotal = safeAdjustment;
+          monthlyTotal += safeAdjustment;
           monthlyHasConsumption = true;
         }
         lastReading = reading;
